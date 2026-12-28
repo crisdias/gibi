@@ -46,6 +46,25 @@ func TestProgress(t *testing.T) {
 	if db.QueryRow("SELECT page FROM books").Scan(&p) != nil || p != 0 {
 		t.Fatal(p)
 	}
+
+	// A timestamp ahead of the wall clock also exercises the same-millisecond fallback.
+	const previous = int64(4000000000000)
+	if _, err := db.Exec("INSERT INTO books(id,pages,page,updated) VALUES('a',4,1,?)", previous); err != nil {
+		t.Fatal(err)
+	}
+	post(`{"id":"b","page":4,"revision":3}`, origin, 200)
+	post(`{"id":"a","page":4,"revision":0}`, origin, 200)
+	post(`{"id":"b","page":2,"revision":3}`, origin, 409)
+	var first, second int64
+	if err := db.QueryRow("SELECT updated FROM books WHERE id='b'").Scan(&first); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow("SELECT updated FROM books WHERE id='a'").Scan(&second); err != nil {
+		t.Fatal(err)
+	}
+	if first != previous+1 || second != previous+2 {
+		t.Fatalf("activity dates were %d, %d", first, second)
+	}
 }
 func TestPages(t *testing.T) {
 	t.Chdir(t.TempDir())

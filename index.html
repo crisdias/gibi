@@ -498,6 +498,7 @@ let selected = '';
 let editing = null;
 const editions = n => count.format(n) + (n === 1 ? ' edição' : ' edições');
 const inProgress = book => book.page > 0 && book.page < book.pages;
+const completed = book => book.page > 0 && book.page === book.pages;
 
 const menu = element('issue-menu');
 const fileDialog = element('file-dialog');
@@ -804,9 +805,17 @@ function renderGrid() {
   element('library-state').textContent = books.length ? 'Nenhum resultado.' : 'A biblioteca está vazia.';
 }
 
+function nextIssue(book) {
+  // The series view and this search both use the catalog's natural title order.
+  const position = books.indexOf(book);
+  return books.find((issue, index) => index > position &&
+    issue.series === book.series && !completed(issue));
+}
+
 function renderHeroPage(book) {
   const image = element('hero-page');
-  const url = book?.pages >= 10 ? pageUrl(book, 10) : null;
+  const page = book?.page || 10;
+  const url = book && page <= book.pages ? pageUrl(book, page) : null;
   if (image.getAttribute('src') === url) return;
   image.hidden = true;
   if (!url) {
@@ -823,8 +832,13 @@ function renderHeroPage(book) {
 
 function renderLibrary() {
   element('filters').hidden = !books.length;
-  const reading = books.filter(inProgress).sort((a,b) => b.updated-a.updated);
-  featured = reading.shift();
+  // Older records can share a timestamp. Avoid suggesting an issue based on an ambiguous completion.
+  const activity = books.filter(book => book.page > 0 || book.updated > 0).sort((a,b) =>
+    (b.activity ?? b.updated)-(a.activity ?? a.updated) || Number(completed(a))-Number(completed(b)));
+  const reading = activity.filter(inProgress);
+  const latest = activity[0];
+  const next = latest && completed(latest) ? nextIssue(latest) : undefined;
+  featured = next || reading[0];
   element('hero').hidden = !featured;
   renderHeroPage(featured);
   element('hero').querySelector('.more')?.remove();
@@ -834,12 +848,12 @@ function renderLibrary() {
     image.hidden = false;
     image.onerror = () => { image.hidden = true; };
     image.src = coverUrl(featured);
-    element('hero-kicker').textContent = 'Continue lendo';
+    element('hero-kicker').textContent = featured.page ? 'Continue lendo' : 'Próxima edição';
     element('hero-title').textContent = featured.title;
     element('hero-meta').textContent = bookLine(featured);
-    element('hero-action').textContent = 'Retomar leitura';
+    element('hero-action').textContent = featured.page ? 'Retomar leitura' : 'Começar leitura';
   }
-  shelf('reading',reading);
+  shelf('reading',reading.filter(book => book !== featured));
   const recent = [];
   const seen = new Set();
   for (const book of [...books].sort((a,b) => b.added-a.added || titleOrder.compare(b.title,a.title))) {
@@ -1082,9 +1096,10 @@ function loadPage(page, force = false) {
 }
 
 function applyProgress(session, progress) {
-  Object.assign(session.book, progress);
   const listed = books.find(book => book.id === session.book.id);
-  if (listed && listed !== session.book) Object.assign(listed, progress);
+  const latest = listed?.revision > progress.revision ? listed : progress;
+  if (latest.revision >= session.book.revision) Object.assign(session.book, latest);
+  if (listed && listed !== session.book && progress.revision >= listed.revision) Object.assign(listed, progress);
 }
 
 function saveProgress(session) {
@@ -1114,7 +1129,7 @@ async function drainProgress(session) {
         if (current === session) {
           showProgressAlert(
             'O progresso mudou em outro dispositivo. As páginas desta sessão não serão salvas até você retomar a leitura sincronizada.',
-            'Retomar na pág. ' + count.format(progress.page || 1),
+            'Retomar na pág. ' + count.format(session.book.page || 1),
             () => resumeSynced(session),
           );
         }

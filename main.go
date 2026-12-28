@@ -38,6 +38,7 @@ func respond(w http.ResponseWriter, status int, v any) {
 type Progress struct {
 	Page     int   `json:"page"`
 	Updated  int64 `json:"updated"`
+	Activity int64 `json:"activity"`
 	Revision int   `json:"revision"`
 }
 type Book struct {
@@ -48,6 +49,15 @@ type Book struct {
 	Added  int64  `json:"added"`
 	Custom bool   `json:"custom,omitempty"`
 	Progress
+}
+
+func (p *Progress) readActivity() {
+	p.Activity = p.Updated
+	if p.Updated < 100_000_000_000 {
+		p.Activity *= 1000
+	} else {
+		p.Updated /= 1000
+	}
 }
 
 func books(w http.ResponseWriter, r *http.Request) {
@@ -68,6 +78,7 @@ func books(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(500)
 			return
 		}
+		b.readActivity()
 		b.Series = seriesName(b.ID, folderFor(path, b.Series), b.Title, embedded)
 		if custom != "" {
 			b.Series = custom
@@ -92,8 +103,14 @@ func save(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var p Progress
-	e := db.QueryRow(`UPDATE books SET page=?,updated=unixepoch(),revision=revision+1 WHERE id=? AND present=1 AND revision=? AND pages>=? RETURNING page,updated,revision`, *in.Page, in.ID, *in.Revision, *in.Page).Scan(&p.Page, &p.Updated, &p.Revision)
+	// Use a monotonic timestamp across books, even when writes share a millisecond.
+	// Existing timestamps stored in seconds still sort before new saves.
+	e := db.QueryRow(`UPDATE books SET page=?,
+ updated=max(CAST(unixepoch('subsec')*1000 AS INTEGER),(SELECT coalesce(max(updated),0)+1 FROM books)),
+ revision=revision+1 WHERE id=? AND present=1 AND revision=? AND pages>=?
+ RETURNING page,updated,revision`, *in.Page, in.ID, *in.Revision, *in.Page).Scan(&p.Page, &p.Updated, &p.Revision)
 	if e == nil {
+		p.readActivity()
 		respond(w, 200, p)
 		return
 	}
@@ -110,6 +127,7 @@ func save(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(400)
 		return
 	}
+	p.readActivity()
 	respond(w, 409, p)
 }
 func page(w http.ResponseWriter, r *http.Request) {
