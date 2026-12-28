@@ -1,0 +1,7 @@
+**
+!go.mod
+!go.sum
+!/*.go
+!index.html
+!favicon.svg
+!favicon.ico

@@ -100,3 +100,23 @@ func TestHost(t *testing.T) {
 		}
 	}
 }
+
+func TestContainerListener(t *testing.T) {
+	t.Setenv("GIBI_LISTEN", "")
+	if serverAddress() != "127.0.0.1:18459" {
+		t.Fatal("native listener must stay on loopback")
+	}
+	t.Setenv("GIBI_LISTEN", "0.0.0.0:18459")
+	t.Setenv("GIBI_HOST", "127.0.0.1:18460")
+	if serverAddress() != "0.0.0.0:18459" {
+		t.Fatal("container bind address ignored")
+	}
+	h := routes()
+	for host, want := range map[string]int{"127.0.0.1:18459": 200, "127.0.0.1:18460": 200, "0.0.0.0:18459": 403, "other.example.org": 403} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", "http://"+host+"/", nil))
+		if w.Code != want {
+			t.Errorf("host %s: got %d, want %d", host, w.Code, want)
+		}
+	}
+}

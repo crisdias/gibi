@@ -221,6 +221,16 @@ func routes() http.Handler {
 		safe.ServeHTTP(w, r)
 	})
 }
+
+// A container needs a reachable listener on its bridge network. The Host
+// allowlist remains independent of the bind address.
+func serverAddress() string {
+	if addr := os.Getenv("GIBI_LISTEN"); addr != "" {
+		return addr
+	}
+	return listenAddress
+}
+
 func main() {
 	if dir := os.Getenv("GIBI_LIBRARY"); dir != "" {
 		root = filepath.Clean(dir)
@@ -244,6 +254,6 @@ func main() {
 			time.Sleep(30 * time.Minute)
 		}
 	}()
-	srv := http.Server{Addr: listenAddress, Handler: routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 45 * time.Second}
+	srv := http.Server{Addr: serverAddress(), Handler: routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 45 * time.Second}
 	log.Fatal(srv.ListenAndServe())
 }

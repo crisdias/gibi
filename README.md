@@ -4,7 +4,31 @@ Gibi is a self-hosted comic reader for one person using several devices. Open a 
 
 The web interface is in Brazilian Portuguese. It ships inside the Go binary and needs no separate frontend build or external metadata service.
 
-## Quick start
+## Quick start with Docker Compose
+
+Install Docker with Compose v2. Set `GIBI_LIBRARY` to an existing directory containing at least one CBZ or CBR. The container runs as UID and GID 10001 and needs permission to traverse the directories and read the archives.
+
+```sh
+git clone https://github.com/crisdias/gibi.git
+cd gibi
+printf 'GIBI_LIBRARY=%s\n' "$HOME/Comics" > .env
+docker compose up -d --build
+docker compose ps
+```
+
+Open [http://127.0.0.1:18459](http://127.0.0.1:18459). Compose builds the image locally. Gibi scans in the background. The health check needs an accessible book and may take a few minutes during the first scan. Use `docker compose logs --tail 50 gibi` to check progress.
+
+The [Compose file](docker-compose.yml) mounts the library at `/comics` read-only and keeps SQLite, reading progress and thumbnails in a named volume at `/data`. The [Dockerfile](Dockerfile) includes the web UI and runs as a non-root user. A separate Go installation is only needed for the native build.
+
+| Optional .env setting | Default | Purpose |
+| --- | --- | --- |
+| `GIBI_LIBRARY` | `./comics` | Existing library folder on the Docker host |
+| `GIBI_PORT` | `18459` | Host port on 127.0.0.1. Choose a free port if you also run the native service. |
+| `GIBI_HOST` | `127.0.0.1:<host port>` | Additional accepted Host header for a private reverse proxy |
+
+After changing `.env`, run `docker compose up -d` again. To update a clean checkout, run `git pull --ff-only` and `docker compose up -d --build`. Stop with `docker compose down`. The volume survives that command. **Adding `--volumes` deletes the catalog and reading progress.** Keep the same Compose project name to reuse the volume.
+
+## Native build
 
 Install the Go toolchain specified in [go.mod](go.mod) or a newer compatible version. Put at least one CBZ or CBR in your library, then run the following commands from a shell on Linux or macOS.
 
@@ -25,7 +49,7 @@ To build the catalog without starting the web server, run `../gibi indexar` from
 
 ## Read on a tablet or laptop
 
-Gibi listens on loopback only. To use it from other devices, put an HTTPS reverse proxy on the same machine and restrict access to trusted devices, for example through a private VPN. **Anyone who can reach the reader can view the library and change the shared reading position.** Gibi has no login screen or separate user accounts.
+Native builds default to loopback. The image sets `GIBI_LISTEN=0.0.0.0:18459` inside its container, and Compose publishes the port only on host loopback. To use it from other devices, put an HTTPS reverse proxy on the same machine and restrict access to trusted devices, for example through a private VPN. **Anyone who can reach the reader can view the library and change the shared reading position.** Gibi has no login screen or separate user accounts.
 
 Set `GIBI_HOST` to the hostname the proxy passes in the HTTP Host header, including a nonstandard port if needed. For example, use `GIBI_HOST=comics.example.org` for `https://comics.example.org`. Preserve the original Host header and proxy the root path to `http://127.0.0.1:18459`. Keep the proxy private. The host check alone does not authenticate readers.
 
@@ -56,7 +80,7 @@ Use the **…** menu below an issue to mark it as read or unread, view file deta
 
 Gibi uses each archive filename as its issue title. It reads pages in natural filename order directly from the archives. Each uncompressed image is limited to 32 MiB.
 
-The working directory contains `gibi.db` (catalog and reading progress) and `capas/` (regenerable JPEG thumbnails). Keep it separate from the library. Back up the database with SQLite's backup tool or stop the server before copying it. Book IDs depend on relative paths, so renaming or moving a file within the library changes its ID.
+The working directory (`/data` in Docker) contains `gibi.db` (catalog and reading progress) and `capas/` (regenerable JPEG thumbnails). Keep it separate from the library. Back up the database with SQLite's backup tool or stop the server before copying it. Book IDs depend on relative paths, so renaming or moving a file within the library changes its ID.
 
 The optional [systemd user unit](gibi.service) expects the binary in `~/dev/gibi/gibi` and a writable `~/.local/share/gibi` directory. Set environment variables in a user service override. The library only needs read access.
 
