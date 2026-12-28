@@ -5,3 +5,7 @@
 !index.html
 !favicon.svg
 !favicon.ico
+!/locales/
+/locales/**
+!/locales/*.json
+!/locales/*.svg

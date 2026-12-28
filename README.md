@@ -2,7 +2,7 @@
 
 Gibi is a self-hosted comic reader for one person using several devices. Open a CBZ or CBR in a browser, read a few pages on a tablet, then pick up on a laptop. The server saves the last page you viewed in SQLite.
 
-The web interface is in Brazilian Portuguese. It ships inside the Go binary and needs no separate frontend build or external metadata service.
+The interface supports Brazilian Portuguese and US English. Gibi follows your browser’s preferred languages and falls back to English. Use the flag next to the theme switch to save a choice in this browser. The interface ships inside the Go binary and needs no separate frontend build or external metadata service.
 
 ## Quick start with Docker Compose
 
@@ -27,6 +27,14 @@ The [Compose file](docker-compose.yml) mounts the library at `/comics` read-only
 | `GIBI_HOST` | `127.0.0.1:<host port>` | Additional accepted Host header for a private reverse proxy |
 
 After changing `.env`, run `docker compose up -d` again. To update a clean checkout, run `git pull --ff-only` and `docker compose up -d --build`. Stop with `docker compose down`. The volume survives that command. **Adding `--volumes` deletes the catalog and reading progress.** Keep the same Compose project name to reuse the volume.
+
+## Contributing a translation
+
+1. Copy [locales/en-US.json](locales/en-US.json) to a file named after your BCP 47 language tag, such as `locales/fr-FR.json`. Set `name` to the language’s own name, such as `Français (France)`.
+2. Translate the values under `messages`. Keep the keys and placeholders such as `{page}` and `{total}`. You can reorder placeholders. Use plain text only.
+3. For plurals, include `other` and the forms your language needs from `zero`, `one`, `two`, `few` and `many`. Gibi uses the browser’s `Intl.PluralRules`. A supplied `zero` also applies to an exact count of 0.
+4. Optionally add a matching SVG, such as `locales/fr-FR.svg`, with a 24 × 16 view box and no scripts or external resources. Without an SVG, the picker displays the language tag.
+5. Run `go test ./...` and rebuild Gibi, or run `docker compose up -d --build`. The build discovers translations automatically. Check the library, issue menu and reader in your language, then submit a pull request with the new files.
 
 ## Native build
 

@@ -105,8 +105,19 @@ const appearance = (() => {
   .frame { width: min(1280px, 100% - 88px); margin-inline: auto; }
   .masthead { border-bottom: 1px solid var(--line); }
   .masthead .frame { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 86px; }
-  .brand { margin: -5px 0 0; font: 700 46px/.9 var(--serif); letter-spacing: -.09em; color: var(--ink); text-decoration: none; }
+  .brand { margin: -5px auto 0 0; font: 700 46px/.9 var(--serif); letter-spacing: -.09em; color: var(--ink); text-decoration: none; }
   .brand:hover { color: var(--accent); }
+  .languages { position: relative; z-index: 5; }
+  .languages summary, #language-list button { display: flex; align-items: center; gap: 10px; color: var(--ink); cursor: pointer; }
+  .languages summary { list-style: none; min-height: 34px; padding: 0 13px; background: var(--field); border: 1px solid var(--line); border-radius: 20px; }
+  .languages summary::-webkit-details-marker { display: none; }
+  .languages summary::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+  .languages[open] summary, .languages summary:hover { border-color: var(--accent); }
+  .languages img { border-radius: 2px; box-shadow: 0 0 0 1px #0002; }
+  #language-list { position: absolute; top: calc(100% + 8px); right: 0; width: max-content; max-width: 85vw; max-height: 65vh; overflow: auto; padding: 5px; background: var(--field); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 26px #0002; }
+  #language-list button { width: 100%; min-height: 44px; border: none; border-radius: 7px; padding: 0 12px; background: transparent; font-size: 14px; }
+  #language-list button:hover { background: var(--paper); }
+  #language-list [aria-pressed=true]::after { content: "✓"; margin-left: auto; padding-left: 8px; color: var(--accent); }
   .theme-toggle { display: grid; align-items: center; min-height: 44px; padding: 0; border: 0; border-radius: 24px; background: transparent; color: var(--muted); }
   .theme-track { position: relative; isolation: isolate; display: grid; grid-template-columns: 26px 26px; place-items: center; width: 64px; height: 34px; padding-inline: 5px; border: 1px solid var(--line); border-radius: 20px; background: var(--field); }
   .theme-toggle:hover .theme-track { border-color: var(--accent); }
@@ -337,13 +348,17 @@ const appearance = (() => {
 <body>
 <div id="library">
   <header class="masthead"><div class="frame">
-    <a class="brand" id="home-link" href="/" aria-label="Gibi — início">gibi<i>.</i></a>
-    <button class="theme-toggle" id="theme-toggle" type="button" role="switch" aria-label="Modo escuro" aria-checked="false" hidden>
+    <a class="brand" id="home-link" href="/" data-aria-label="home">gibi<i>.</i></a>
+    <button class="theme-toggle" id="theme-toggle" type="button" role="switch" data-aria-label="dark" aria-checked="false" hidden>
       <span class="theme-track" aria-hidden="true">
         <svg class="theme-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
         <svg class="theme-moon" viewBox="0 0 24 24"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4a9 9 0 1 0 10.8 10.8Z"/></svg>
       </span>
     </button>
+    <details class="languages" id="languages">
+      <summary data-aria-label="language" data-title="language"></summary>
+      <div id="language-list"></div>
+    </details>
   </div></header>
   <main class="frame">
     <div id="highlights">
@@ -360,47 +375,47 @@ const appearance = (() => {
       <div class="hero-art"><img id="hero-cover" alt="" decoding="async"></div>
     </section>
     <section class="shelf" id="reading" aria-labelledby="reading-title" hidden>
-      <header><h2 id="reading-title">Outras leituras</h2>
-        <button data-scroll="-1" aria-label="Voltar em Outras leituras">←</button>
-        <button data-scroll="1" aria-label="Avançar em Outras leituras">→</button>
+      <header><h2 id="reading-title" data-text="reading"></h2>
+        <button data-scroll="-1" data-aria-label="readingBack">←</button>
+        <button data-scroll="1" data-aria-label="readingNext">→</button>
       </header>
       <ul class="strip"></ul>
     </section>
     <section class="shelf" id="recent" aria-labelledby="recent-title" hidden>
-      <header><h2 id="recent-title">Adicionados recentemente</h2>
-        <button data-scroll="-1" aria-label="Voltar em Adicionados recentemente">←</button>
-        <button data-scroll="1" aria-label="Avançar em Adicionados recentemente">→</button>
+      <header><h2 id="recent-title" data-text="recent"></h2>
+        <button data-scroll="-1" data-aria-label="recentBack">←</button>
+        <button data-scroll="1" data-aria-label="recentNext">→</button>
       </header>
       <ul class="strip"></ul>
     </section>
     </div>
     <section class="catalog" aria-labelledby="catalog-title">
-      <button id="back-library" hidden>← Biblioteca</button>
+      <button id="back-library" hidden>← <span data-text="library"></span></button>
       <div class="catalog-heading">
-        <h1 id="catalog-title" tabindex="-1">Biblioteca</h1>
+        <h1 id="catalog-title" tabindex="-1" data-text="library"></h1>
         <p id="book-count" class="count" aria-live="polite"></p>
       </div>
       <div class="filters" id="filters" hidden>
-        <label class="search"><span class="sr-only">Buscar quadrinhos</span><input id="search" type="search" placeholder="Buscar quadrinhos" autocomplete="off"></label>
+        <label class="search"><span class="sr-only" data-text="search"></span><input id="search" type="search" data-placeholder="search" autocomplete="off"></label>
       </div>
       <div id="library-notice" class="notice" hidden>
         <p id="notice-text" role="status"></p>
-        <button id="library-retry" type="button">Tentar novamente</button>
+        <button id="library-retry" type="button" data-text="retry"></button>
       </div>
-      <p id="library-state" class="status" role="status">Carregando biblioteca…</p>
+      <p id="library-state" class="status" role="status" data-text="loading"></p>
       <ul id="book-grid" class="book-grid"></ul>
     </section>
   </main>
 </div>
-<div id="issue-menu" role="menu" aria-label="Opções da revista" hidden>
-  <button role="menuitem" data-action="read"><svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>Marcar como lido</button>
-  <button role="menuitem" data-action="unread"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>Marcar como não lido</button>
-  <button role="menuitem" data-action="info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.5"/></svg>Mostrar informações</button>
-  <button role="menuitem" data-action="edit"><svg viewBox="0 0 24 24"><path d="M14 5l5 5M4 15l13-13 5 5-13 13-6 1z"/></svg>Editar série</button>
+<div id="issue-menu" role="menu" data-aria-label="options" hidden>
+  <button role="menuitem" data-action="read"><svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg><span data-text="markRead"></span></button>
+  <button role="menuitem" data-action="unread"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg><span data-text="markUnread"></span></button>
+  <button role="menuitem" data-action="info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.5"/></svg><span data-text="info"></span></button>
+  <button role="menuitem" data-action="edit"><svg viewBox="0 0 24 24"><path d="M14 5l5 5M4 15l13-13 5 5-13 13-6 1z"/></svg><span data-text="edit"></span></button>
 </div>
 <dialog id="file-dialog" aria-labelledby="file-heading">
-  <form method="dialog"><button aria-label="Fechar" class="dismiss">×</button></form>
-  <h2 id="file-heading">Informações do arquivo</h2>
+  <form method="dialog"><button data-aria-label="close" class="dismiss">×</button></form>
+  <h2 id="file-heading" data-text="file"></h2>
   <p id="file-book"></p>
   <p role="status" id="file-status"></p>
   <dl id="file-fields"></dl>
@@ -408,19 +423,19 @@ const appearance = (() => {
 <div id="issue-status" role="status" hidden></div>
 <dialog id="series-dialog" aria-labelledby="edit-heading">
   <form id="edit-form">
-    <h2 id="edit-heading">Editar série</h2>
+    <h2 id="edit-heading" data-text="edit"></h2>
     <p id="edit-book"></p>
-    <input id="new-series" list="suggestions" aria-label="Título da série" required maxlength="200" autocomplete="off">
+    <input id="new-series" list="suggestions" data-aria-label="seriesTitle" required maxlength="200" autocomplete="off">
     <datalist id="suggestions"></datalist>
-    <button id="reset-series" type="button">Usar título automático</button>
-    <p id="edit-error" role="alert" hidden>Não foi possível atualizar a série.</p>
-    <footer><button type="button" id="cancel-edit">Cancelar</button><button id="save-series">Salvar</button></footer>
+    <button id="reset-series" type="button" data-text="autoTitle"></button>
+    <p id="edit-error" role="alert" hidden data-text="editError"></p>
+    <footer><button type="button" id="cancel-edit" data-text="cancel"></button><button id="save-series" data-text="save"></button></footer>
   </form>
 </dialog>
 <template id="book-template">
   <li><button class="book-card" type="button">
     <span class="cover">
-      <span class="cover-fallback" hidden>Capa indisponível</span>
+      <span class="cover-fallback" hidden data-text="coverError"></span>
       <img alt="" loading="lazy" decoding="async">
       <span class="progress-track" aria-hidden="true" hidden><span></span></span>
     </span>
@@ -431,29 +446,29 @@ const appearance = (() => {
   <div id="reader-stage" class="reader-stage"><div id="page-holder" class="page-holder"></div></div>
   <div id="page-message" class="page-message" hidden>
     <p id="page-message-text" role="status"></p>
-    <button id="page-retry" class="reader-button" type="button" hidden>Tentar novamente</button>
+    <button id="page-retry" class="reader-button" type="button" hidden data-text="retry"></button>
   </div>
   <header class="reader-bar reader-top">
-    <button id="close-reader" class="reader-button" type="button" aria-label="Voltar à biblioteca" title="Voltar à biblioteca">← <span class="sr-only">Biblioteca</span></button>
+    <button id="close-reader" class="reader-button" type="button" data-aria-label="back" data-title="back">← <span class="sr-only" data-text="library"></span></button>
     <h2 id="reader-title" class="reader-title"></h2>
-    <button id="reset-zoom" class="reader-button" type="button" aria-label="Voltar ao ajuste escolhido" title="Voltar ao ajuste escolhido" hidden></button>
-    <select id="fit-page" class="reader-button" aria-label="Ajustar por">
-      <option value="screen">Página inteira</option>
-      <option value="width">Largura</option>
-      <option value="height">Altura</option>
+    <button id="reset-zoom" class="reader-button" type="button" data-aria-label="resetZoom" data-title="resetZoom" hidden></button>
+    <select id="fit-page" class="reader-button" data-aria-label="fit">
+      <option value="screen" data-text="screen"></option>
+      <option value="width" data-text="width"></option>
+      <option value="height" data-text="height"></option>
     </select>
-    <button id="fullscreen" class="reader-button" type="button" aria-label="Entrar em tela cheia" title="Entrar em tela cheia" hidden>⛶</button>
-    <button id="hide-controls" class="reader-button" type="button" aria-label="Ocultar controles" title="Ocultar controles">⌃</button>
+    <button id="fullscreen" class="reader-button" type="button" data-aria-label="fullscreen" data-title="fullscreen" hidden>⛶</button>
+    <button id="hide-controls" class="reader-button" type="button" data-aria-label="hide" data-title="hide">⌃</button>
   </header>
   <footer class="reader-bar reader-bottom">
-    <button id="previous-page" class="reader-button reader-arrow" type="button" aria-label="Página anterior" title="Página anterior">←</button>
+    <button id="previous-page" class="reader-button reader-arrow" type="button" data-aria-label="prev" data-title="prev">←</button>
     <form id="page-form" class="page-form">
-      <label class="sr-only" for="page-number">Pular para a página</label>
+      <label class="sr-only" for="page-number" data-text="jump"></label>
       <input id="page-number" class="page-number" type="number" inputmode="numeric" min="1" required>
       <span id="page-total" aria-hidden="true"></span>
-      <button class="reader-button" type="submit">Ir</button>
+      <button class="reader-button" type="submit" data-text="go"></button>
     </form>
-    <button id="next-page" class="reader-button reader-arrow" type="button" aria-label="Próxima página" title="Próxima página">→</button>
+    <button id="next-page" class="reader-button reader-arrow" type="button" data-aria-label="next" data-title="next">→</button>
   </footer>
   <div id="reader-alert" class="reader-alert" hidden>
     <p id="reader-alert-text" role="status"></p>
@@ -472,8 +487,93 @@ const pageNumber = element('page-number');
 const library = element('library');
 
 const search = element('search');
-const count = new Intl.NumberFormat('pt-BR');
-const titleOrder = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
+const locales = __GIBI_LOCALES__;
+const languages = element('languages');
+const summary = languages.querySelector('summary');
+const codes = Object.keys(locales);
+let locale, count, titleOrder, plurals;
+
+function initialLanguage() {
+  try {
+    const saved = localStorage.getItem('gibi.language');
+    if (codes.includes(saved)) return saved;
+  } catch {}
+  for (const tag of navigator.languages || [navigator.language]) {
+    const match = codes.find(code => code.toLowerCase() === tag.toLowerCase()) ||
+      codes.find(code => code.split('-')[0] === tag.split('-')[0]);
+    if (match) return match;
+  }
+  return 'en-US';
+}
+
+function t(key, values = {}) {
+  let message = locales[locale].messages[key] ?? locales['en-US'].messages[key];
+  if (typeof message === 'object') {
+    const form = values.count === 0 && message.zero ? 'zero' : plurals.select(values.count);
+    message = message[form] ?? message.other;
+  }
+  return message.replace(/\{(\w+)\}/g, (_, name) =>
+    typeof values[name] === 'number' ? count.format(values[name]) : values[name]);
+}
+
+function flag(code) {
+  if (!locales[code].flag) return document.createTextNode(code);
+  const image = new Image(24, 16);
+  image.alt = '';
+  image.src = locales[code].flag;
+  return image;
+}
+
+function setLanguage(code) {
+  locale = code;
+  document.documentElement.lang = code;
+  count = new Intl.NumberFormat(code);
+  plurals = new Intl.PluralRules(code);
+  titleOrder = new Intl.Collator(code, { numeric: true, sensitivity: 'base' });
+  for (const root of [document, element('book-template').content]) {
+    root.querySelectorAll('[data-text]').forEach(node => node.textContent = t(node.dataset.text));
+    for (const attr of ['aria-label','title','placeholder']) {
+      root.querySelectorAll('[data-' + attr + ']').forEach(node =>
+        node.setAttribute(attr, t(node.getAttribute('data-' + attr))));
+    }
+  }
+  summary.replaceChildren(flag(code));
+  summary.setAttribute('aria-label', t('language') + ' · ' + locales[code].name);
+  for (const option of element('language-list').children)
+    option.setAttribute('aria-pressed', String(option.lang === code));
+  if (loaded) {
+    books.sort((a,b) => titleOrder.compare(a.title,b.title));
+    renderLibrary();
+  }
+}
+
+for (const code of codes) {
+  const option = document.createElement('button');
+  option.type = 'button';
+  option.lang = code;
+  option.append(flag(code), locales[code].name);
+  option.addEventListener('click', () => {
+    languages.open = false;
+    summary.focus({preventScroll:true});
+    try { localStorage.setItem('gibi.language', code); } catch {}
+    if (code === locale) return;
+    setLanguage(code);
+  });
+  element('language-list').append(option);
+}
+document.addEventListener('pointerdown', event => {
+  if (!languages.contains(event.target)) languages.open = false;
+});
+languages.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    languages.open = false;
+    summary.focus();
+  }
+});
+languages.addEventListener('focusout', event => {
+  if (event.relatedTarget && !languages.contains(event.relatedTarget)) languages.open = false;
+});
+
 const coverUrl = book => '/cover/' + encodeURIComponent(book.id);
 const pageUrl = (book, page) => '/page/' + encodeURIComponent(book.id) + '/' + page;
 
@@ -487,19 +587,19 @@ let retryLibrary;
 let progressAlertAction;
 
 function normalized(text) {
-  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR');
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase(locale);
 }
 
 function bookLine(book) {
-  if (book.page === book.pages && book.page > 0) return 'Concluído';
-  if (book.page > 0) return 'Pág. ' + count.format(book.page) + ' de ' + count.format(book.pages);
-  return count.format(book.pages) + (book.pages === 1 ? ' página' : ' páginas');
+  if (book.page === book.pages && book.page > 0) return t('finished');
+  if (book.page > 0) return t('position', {page:book.page, total:book.pages});
+  return t('pages', {count:book.pages});
 }
 
 let selected = '';
 
 let editing = null;
-const editions = n => count.format(n) + (n === 1 ? ' edição' : ' edições');
+const editions = n => t('issues', {count:n});
 const inProgress = book => book.page > 0 && book.page < book.pages;
 const completed = book => book.page > 0 && book.page === book.pages;
 
@@ -513,7 +613,7 @@ function moreButton(book) {
   trigger.type = 'button';
   trigger.className = 'more';
   trigger.dataset.issue = book.id;
-  trigger.setAttribute('aria-label', 'Opções de ' + book.title);
+  trigger.setAttribute('aria-label', t('issueOptions', {title:book.title}));
   trigger.setAttribute('aria-haspopup', 'menu');
   trigger.setAttribute('aria-controls', menu.id);
   trigger.setAttribute('aria-expanded', 'false');
@@ -573,8 +673,10 @@ menu.addEventListener('click', event => {
   else markIssue(issue,action === 'read',source);
 });
 
-function notifyIssue(text) {
+function notifyIssue(key) {
+  const text = t(key);
   const status = element('issue-status');
+  status.dataset.text = key;
   status.textContent = text;
   status.hidden = false;
   clearTimeout(noticeTimer);
@@ -597,11 +699,11 @@ async function markIssue(book,read,source) {
     if (!current) {
       renderLibrary();
       element(source)?.querySelector('[data-issue="'+book.id+'"]')?.focus({preventScroll:true});
-      notifyIssue(response.status === 409 ? 'A leitura mudou em outro dispositivo. Confira a posição antes de tentar de novo.' :
-        read ? 'Revista marcada como lida.' : 'Revista marcada como não lida.');
+      notifyIssue(response.status === 409 ? 'changed' :
+        read ? 'read' : 'unread');
     }
   } catch {
-    notifyIssue('Não foi possível atualizar a leitura.');
+    notifyIssue('updateError');
   } finally {
     marking.delete(book.id);
   }
@@ -612,7 +714,7 @@ async function showFile(book) {
   const status = element('file-status');
   const request = ++fileRequest;
   element('file-book').textContent = book.title;
-  status.textContent = 'Consultando arquivo…';
+  status.textContent = t('checking');
   fields.replaceChildren();
   fileDialog.showModal();
   try {
@@ -620,17 +722,17 @@ async function showFile(book) {
     if (!response.ok) throw new Error();
     const info = await response.json();
     if (request !== fileRequest || !fileDialog.open) return;
-    const size = (info.size/1048576).toLocaleString('pt-BR',{maximumFractionDigits:2})+' MiB ('+count.format(info.size)+' bytes)';
-    const date = new Date(info.modified*1000).toLocaleString('pt-BR');
+    const size = (info.size/1048576).toLocaleString(locale,{maximumFractionDigits:2})+' MiB ('+count.format(info.size)+' bytes)';
+    const date = new Date(info.modified*1000).toLocaleString(locale);
     status.textContent = '';
-    for (const [label,value] of [['Formato',info.format],['Tamanho',size],['Páginas',count.format(info.pages)],['Modificado',date],['Caminho',info.path]]) {
+    for (const [label,value] of [[t('format'),info.format],[t('size'),size],[t('pagesLabel'),count.format(info.pages)],[t('modified'),date],[t('path'),info.path]]) {
       const dt = document.createElement('dt'), dd = document.createElement('dd');
       dt.textContent = label;
       dd.textContent = value;
       fields.append(dt,dd);
     }
   } catch {
-    if (request === fileRequest) status.textContent = 'Não foi possível consultar o arquivo.';
+    if (request === fileRequest) status.textContent = t('fileError');
   }
 }
 
@@ -654,9 +756,9 @@ function card(book, group = null) {
     const done = group.filter(b => b.page === b.pages).length;
     const started = group.filter(inProgress).length;
     progress = group.reduce((sum,b) => sum + b.page/b.pages, 0) / group.length;
-    const status = done === group.length ? 'Concluído' : [
-      done ? count.format(done) + (done === 1 ? ' lida' : ' lidas') : '',
-      started ? count.format(started) + ' em leitura' : ''
+    const status = done === group.length ? t('finished') : [
+      done ? t('done', {count:done}) : '',
+      started ? t('started', {count:started}) : ''
     ].filter(Boolean).join(' · ');
     meta.textContent = [editions(group.length), status].filter(Boolean).join(' · ');
     const badge = document.createElement('span');
@@ -789,9 +891,9 @@ function renderGrid() {
   const grid = element('book-grid');
   const detail = !!selected;
   element('back-library').hidden = !detail;
-  element('catalog-title').textContent = selected || 'Biblioteca';
+  element('catalog-title').textContent = selected || t('library');
   element('highlights').hidden = detail || !!query || !books.length;
-  search.placeholder = detail ? 'Buscar nesta série' : 'Buscar títulos e edições';
+  search.placeholder = detail ? t('searchSeries') : t('searchAll');
   if (detail) {
     const issues = groups.get(selected).filter(matches);
     element('book-count').textContent = editions(issues.length);
@@ -800,12 +902,11 @@ function renderGrid() {
     const visible = [...groups.entries()].filter(([,group]) => group.some(matches))
       .sort(([a],[b]) => titleOrder.compare(a,b));
     const total = visible.reduce((n,[,group]) => n + group.length,0);
-    element('book-count').textContent = count.format(visible.length) +
-      (visible.length === 1 ? ' título · ' : ' títulos · ') + editions(total);
+    element('book-count').textContent = t('titles', {count:visible.length}) + ' · ' + editions(total);
     grid.replaceChildren(...visible.map(([,group]) => card(group[0],group)));
   }
   element('library-state').hidden = !!grid.childElementCount;
-  element('library-state').textContent = books.length ? 'Nenhum resultado.' : 'A biblioteca está vazia.';
+  element('library-state').textContent = books.length ? t('noResults') : t('empty');
 }
 
 function nextIssue(book) {
@@ -851,10 +952,10 @@ function renderLibrary() {
     image.hidden = false;
     image.onerror = () => { image.hidden = true; };
     image.src = coverUrl(featured);
-    element('hero-kicker').textContent = featured.page ? 'Continue lendo' : 'Próxima edição';
+    element('hero-kicker').textContent = featured.page ? t('continue') : t('nextIssue');
     element('hero-title').textContent = featured.title;
     element('hero-meta').textContent = bookLine(featured);
-    element('hero-action').textContent = featured.page ? 'Retomar leitura' : 'Começar leitura';
+    element('hero-action').textContent = featured.page ? t('resume') : t('start');
   }
   shelf('reading',reading.filter(book => book !== featured));
   const recent = [];
@@ -913,7 +1014,7 @@ async function changeSeries(name) {
     if (!selected) {
       element('series-dialog').close();
       renderLibrary();
-      notifyIssue('Série atualizada.');
+      notifyIssue('updated');
       return;
     }
     selected = books.find(b=>b.id===id)?.series || '';
@@ -938,7 +1039,10 @@ element('edit-form').addEventListener('submit',event=>{
 });
 element('reset-series').addEventListener('click',()=>changeSeries(''));
 element('cancel-edit').addEventListener('click',()=>element('series-dialog').close());
-function showLibraryNotice(message, retry) {
+function showLibraryNotice(key, retry) {
+  const message = key ? t(key) : '';
+  if (key) element('notice-text').dataset.text = key;
+  else delete element('notice-text').dataset.text;
   element('library-notice').hidden = !message;
   element('notice-text').textContent = message || '';
   element('library-retry').hidden = !retry;
@@ -954,7 +1058,7 @@ function showProgressAlert(message, actionLabel, action) {
 
 async function fetchBooks() {
   const response = await fetch('/api/books', { cache: 'no-store' });
-  if (!response.ok) throw new Error('Não foi possível carregar a biblioteca.');
+  if (!response.ok) throw new Error(t('libraryError'));
   books = (await response.json()).sort((first, second) => titleOrder.compare(first.title, second.title));
 }
 
@@ -968,7 +1072,7 @@ async function loadLibrary() {
     restoreView(view, false);
   } catch {
     element('library-state').hidden = true;
-    showLibraryNotice('Não foi possível carregar a biblioteca.', loadLibrary);
+    showLibraryNotice('libraryError', loadLibrary);
   }
 }
 
@@ -991,7 +1095,7 @@ async function openBook(id, opener, version = null) {
     const book = books.find(item => item.id === id);
     if (!book) {
       goBack();
-      showLibraryNotice('Este quadrinho não está mais na biblioteca.');
+      showLibraryNotice('removed');
       return;
     }
     openedFrom = { id, hero: opener === element('hero-open') };
@@ -1009,7 +1113,7 @@ async function openBook(id, opener, version = null) {
     loadPage(book.page || 1);
     element('close-reader').focus({ preventScroll: true });
   } catch {
-    if (version === navigation) showLibraryNotice('Não foi possível abrir o quadrinho.', () => openBook(id, opener, version));
+    if (version === navigation) showLibraryNotice('openError', () => openBook(id, opener, version));
   } finally {
     if (version === navigation) {
       opening = false;
@@ -1041,7 +1145,7 @@ function refreshClosedSession(session) {
   renderLibrary();
   if (card) restoreLibraryFocus(card.dataset.bookId);
   if (session.pending && !session.conflict) {
-    showLibraryNotice('O progresso da última página não foi salvo.', async () => {
+    showLibraryNotice('unsaved', async () => {
       showLibraryNotice();
       await saveProgress(session);
       if (!current && lastSession === session) refreshClosedSession(session);
@@ -1070,11 +1174,11 @@ function loadPage(page, force = false) {
   const version = ++session.version;
   const image = new Image();
   image.className = 'reader-page';
-  image.alt = 'Página ' + page;
+  image.alt = t('page', {page});
   image.draggable = false;
   holder.replaceChildren();
   stage.scrollTop = 0;
-  element('page-message-text').textContent = 'Carregando página ' + count.format(page) + '…';
+  element('page-message-text').textContent = t('loadingPage', {page});
   element('page-message').hidden = false;
   element('page-retry').hidden = true;
 
@@ -1084,7 +1188,7 @@ function loadPage(page, force = false) {
     resetFit();
     element('page-message').hidden = true;
     session.loaded = page;
-    element('reader-announcement').textContent = 'Página ' + count.format(page) + ' de ' + count.format(session.book.pages);
+    element('reader-announcement').textContent = t('announce', {page, total:session.book.pages});
     if (!session.conflict) {
       session.pending = page;
       saveProgress(session);
@@ -1092,7 +1196,7 @@ function loadPage(page, force = false) {
   };
   image.onerror = () => {
     if (current !== session || session.version !== version) return;
-    element('page-message-text').textContent = 'Não foi possível carregar a página ' + count.format(page) + '.';
+    element('page-message-text').textContent = t('pageError', {page});
     element('page-retry').hidden = false;
   };
   image.src = pageUrl(session.book, page);
@@ -1123,7 +1227,7 @@ async function drainProgress(session) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: session.book.id, page, revision: session.book.revision }),
       });
-      if (!result.ok && result.status !== 409) throw new Error('Falha ao salvar progresso');
+      if (!result.ok && result.status !== 409) throw new Error(t('saveError'));
       const progress = await result.json();
       applyProgress(session, progress);
       if (result.status === 409) {
@@ -1131,8 +1235,8 @@ async function drainProgress(session) {
         session.conflict = true;
         if (current === session) {
           showProgressAlert(
-            'O progresso mudou em outro dispositivo. As páginas desta sessão não serão salvas até você retomar a leitura sincronizada.',
-            'Retomar na pág. ' + count.format(session.book.page || 1),
+            t('conflict'),
+            t('resumePage', {page:session.book.page || 1}),
             () => resumeSynced(session),
           );
         }
@@ -1142,7 +1246,7 @@ async function drainProgress(session) {
     } catch {
       session.pending ||= page;
       if (current === session) {
-        showProgressAlert('Não foi possível salvar o progresso.', 'Tentar novamente', () => saveProgress(session));
+        showProgressAlert(t('saveError'), t('retry'), () => saveProgress(session));
       }
       return;
     }
@@ -1156,7 +1260,7 @@ async function resumeSynced(session) {
     await fetchBooks();
     if (current !== session) return;
     const book = books.find(item => item.id === session.book.id);
-    if (!book) throw new Error('Quadrinho não encontrado');
+    if (!book) throw new Error(t('removed'));
     session.book = book;
     session.conflict = false;
     pageNumber.max = book.pages;
@@ -1165,7 +1269,7 @@ async function resumeSynced(session) {
     loadPage(book.page || 1, true);
   } catch {
     if (current === session) {
-      showProgressAlert('Não foi possível consultar o progresso sincronizado.', 'Tentar novamente', () => resumeSynced(session));
+      showProgressAlert(t('syncError'), t('retry'), () => resumeSynced(session));
     }
   } finally {
     action.disabled = false;
@@ -1240,7 +1344,7 @@ new ResizeObserver(() => {
   else layoutPage(center);
 }).observe(stage);
 function updateFullscreenButton() {
-  const label = document.fullscreenElement ? 'Sair da tela cheia' : 'Entrar em tela cheia';
+  const label = document.fullscreenElement ? t('exitFullscreen') : t('fullscreen');
   element('fullscreen').title = label;
   element('fullscreen').setAttribute('aria-label', label);
 }
@@ -1374,6 +1478,7 @@ reader.addEventListener('keydown', event => {
   }
 });
 
+setLanguage(initialLanguage());
 loadLibrary();
 </script>
 </body>

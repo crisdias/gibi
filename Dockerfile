@@ -4,6 +4,7 @@ ENV CGO_ENABLED=0
 COPY go.mod go.sum ./
 RUN go mod download && go mod verify
 COPY *.go index.html favicon.svg favicon.ico ./
+COPY locales/ ./locales/
 RUN go test ./... && go build -trimpath -ldflags="-s -w" -o /out/gibi .
 
 FROM alpine:3.23

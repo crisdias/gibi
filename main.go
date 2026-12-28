@@ -167,10 +167,18 @@ const listenAddress = "127.0.0.1:18459"
 
 func routes() http.Handler {
 	proxyHost := os.Getenv("GIBI_HOST")
+	locales, err := loadLocales()
+	if err != nil {
+		panic(err)
+	}
+	index, err := injectLocales(html, locales)
+	if err != nil {
+		panic(err)
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(html)
+		w.Write(index)
 	})
 	mux.HandleFunc("GET /favicon.svg", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/svg+xml")
