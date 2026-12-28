@@ -40,7 +40,13 @@ If two devices try to save different positions, the reader offers to resume from
 
 ## Library and data
 
-Set `GIBI_LIBRARY` to the folder containing your archives. It defaults to `comics` under the working directory. Gibi scans subfolders, uses each archive filename as the title, and uses its parent folder as the series filter. It reads pages in natural filename order directly from the archives. Each uncompressed image is limited to 32 MiB.
+Set `GIBI_LIBRARY` to the folder containing your archives. It defaults to `comics` under the working directory. Gibi scans subfolders and shows one cover per series. Select a cover to browse its issues in natural filename order. Search matches both series names and individual filenames. The home page also shows unfinished books and the latest addition from each of the 12 most recently updated series.
+
+Use a folder per series, volume or crossover to keep its issues together. For example, `Orbit (vol. 2)/Orbit 007.cbz` and `Orbit (vol. 2)/Orbit Annual.cbz` appear together. For files at the library root or in generic folders such as `One-Shots`, Gibi checks the embedded `ComicInfo.xml` series, an optional local `komga.json` map of book IDs to series names in the data directory, and finally the filename. No external metadata service is contacted. Existing books without addition dates use file modification times.
+
+Use the pencil beside an issue to correct its series or restore the automatic choice. Corrections are stored in SQLite and shared across devices. The original files and reading positions stay in place.
+
+Gibi uses each archive filename as its issue title. It reads pages in natural filename order directly from the archives. Each uncompressed image is limited to 32 MiB.
 
 The working directory contains `gibi.db` (catalog and reading progress) and `capas/` (regenerable JPEG thumbnails). Keep it separate from the library. Back up the database with SQLite's backup tool or stop the server before copying it. Book IDs depend on relative paths, so renaming or moving a file within the library changes its ID.
 

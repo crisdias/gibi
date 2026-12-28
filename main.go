@@ -38,11 +38,16 @@ type Book struct {
 	Title  string `json:"title"`
 	Series string `json:"series"`
 	Pages  int    `json:"pages"`
+	Added  int64  `json:"added"`
+	Custom bool   `json:"custom,omitempty"`
 	Progress
 }
 
 func books(w http.ResponseWriter, r *http.Request) {
-	rows, e := db.Query("SELECT id,title,series,pages,page,updated,revision FROM books WHERE present=1 ORDER BY series COLLATE NOCASE,title COLLATE NOCASE")
+	rows, e := db.Query(`SELECT b.id,b.title,b.series,b.pages,b.page,b.updated,b.revision,b.path,
+ coalesce(c.embedded,''),coalesce(c.added,b.stamp/1000000,0),coalesce(s.name,'')
+ FROM books b LEFT JOIN classification c ON b.id=c.id LEFT JOIN series_edits s ON b.id=s.id
+ WHERE b.present=1 ORDER BY b.series COLLATE NOCASE,b.title COLLATE NOCASE`)
 	if e != nil {
 		w.WriteHeader(500)
 		return
@@ -51,9 +56,15 @@ func books(w http.ResponseWriter, r *http.Request) {
 	all := []Book{}
 	for rows.Next() {
 		var b Book
-		if rows.Scan(&b.ID, &b.Title, &b.Series, &b.Pages, &b.Page, &b.Updated, &b.Revision) != nil {
+		var path, embedded, custom string
+		if rows.Scan(&b.ID, &b.Title, &b.Series, &b.Pages, &b.Page, &b.Updated, &b.Revision, &path, &embedded, &b.Added, &custom) != nil {
 			w.WriteHeader(500)
 			return
+		}
+		b.Series = seriesName(b.ID, folderFor(path, b.Series), b.Title, embedded)
+		if custom != "" {
+			b.Series = custom
+			b.Custom = true
 		}
 		all = append(all, b)
 	}
@@ -138,6 +149,7 @@ func routes() http.Handler {
 	})
 	mux.HandleFunc("GET /api/books", books)
 	mux.HandleFunc("POST /api/progress", save)
+	mux.HandleFunc("POST /api/series", setSeries)
 	mux.HandleFunc("GET /page/{id}/{n}", page)
 	mux.HandleFunc("GET /cover/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")

@@ -15,3 +15,5 @@
 .env*
 *.log
 .DS_Store
+
+/komga.json

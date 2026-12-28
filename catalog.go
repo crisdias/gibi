@@ -34,6 +34,7 @@ func openDB() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	initSeries()
 	if err = os.MkdirAll("capas", 0700); err != nil {
 		log.Fatal(err)
 	}
@@ -94,8 +95,14 @@ func scan() error {
 		rel, _ := filepath.Rel(root, path)
 		id := fmt.Sprintf("%x", sha256.Sum256([]byte(rel)))[:24]
 		seen[id] = true
-		var old string
-		e := db.QueryRow("SELECT names FROM books WHERE id=? AND size=? AND stamp=? AND present=1", id, info.Size(), info.ModTime().UnixNano()).Scan(&old)
+		var old int
+		e := db.QueryRow("SELECT 1 FROM books WHERE id=? AND size=? AND stamp=? AND present=1", id, info.Size(), info.ModTime().UnixNano()).Scan(&old)
+		if e != nil && e != sql.ErrNoRows {
+			return e
+		}
+		if err := classify(id, path, info, e == nil); err != nil {
+			return err
+		}
 		if e == nil {
 			if _, e = os.Stat("capas/" + id + ".jpg"); e == nil {
 				return nil
