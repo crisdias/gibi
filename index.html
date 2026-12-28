@@ -147,21 +147,23 @@ const appearance = (() => {
     opacity: .17;
   }
   .hero-backdrop img {
+    --backdrop-rotation: 15deg;
     position: absolute;
     top: 50%;
     left: 50%;
     /* Project the hero onto the rotated axes so the image covers all four corners. */
-    width: calc(100cqw * cos(25deg) + 100cqh * sin(25deg) + 2px);
-    height: calc(100cqw * sin(25deg) + 100cqh * cos(25deg) + 2px);
+    width: calc(100cqw * cos(var(--backdrop-rotation)) + 100cqh * sin(var(--backdrop-rotation)) + 2px);
+    height: calc(100cqw * sin(var(--backdrop-rotation)) + 100cqh * cos(var(--backdrop-rotation)) + 2px);
     object-fit: cover;
     filter: saturate(.6);
-    transform: translate(-50%, -50%) rotate(25deg);
+    transform: translate(-50%, -50%) rotate(var(--backdrop-rotation));
   }
   .hero-copy { padding: 36px clamp(28px, 5vw, 72px); }
   .hero-kicker { margin: 0 0 18px; color: #f1b6bc; font-size: .72rem; font-weight: 730; letter-spacing: .15em; text-transform: uppercase; }
   .hero-title { margin: 0; font: 400 clamp(36px, 5vw, 64px)/.99 var(--serif); letter-spacing: -.052em; overflow-wrap: anywhere; }
   .hero-meta { margin: 14px 0 0; color: #ead7d7; font-size: .85rem; }
-  .primary { display: inline-flex; align-items: center; gap: 18px; min-height: 46px; margin-top: 25px; padding: 9px 16px; border: 0; border-radius: 4px; background: #fff2e5; color: #34202a; font-size: .85rem; font-weight: 730; }
+  .hero-actions { display: flex; align-items: center; gap: 5px; margin-top: 25px; }
+  .primary { display: inline-flex; align-items: center; gap: 18px; min-height: 46px; padding: 9px 16px; border: 0; border-radius: 4px; background: #fff2e5; color: #34202a; font-size: .85rem; font-weight: 730; }
   .primary:hover { background: #f1b6bc; }
   .hero-art { display: grid; min-width: 0; min-height: 326px; place-items: center; padding: 28px 28px 28px 0; }
   .hero-art img { width: auto; max-width: 100%; height: 256px; object-fit: contain; border-radius: 3px; box-shadow: 4px 14px 32px #120a14a8; transform: rotate(5deg); }
@@ -248,7 +250,8 @@ const appearance = (() => {
     .hero-kicker { margin-bottom: 10px; font-size: .63rem; letter-spacing: .095em; }
     .hero-title { font-size: clamp(25px, 7vw, 37px); }
     .hero-meta { margin-top: 9px; font-size: .72rem; }
-    .primary { margin-top: 15px; min-height: 40px; gap: 7px; padding-inline: 8px; font-size: .73rem; }
+    .hero-actions { margin-top: 15px; }
+    .primary { min-height: 40px; gap: 7px; padding-inline: 8px; font-size: .73rem; }
     .hero-art { min-height: 208px; padding: 21px 14px 21px 3px; }
     .hero-art img { height: 150px; }
     .catalog { padding-block: 32px 42px; }
@@ -274,7 +277,7 @@ const appearance = (() => {
   .hero-art { min-height:210px; padding:18px 22px 18px 0; }
   .hero-art img { height:191px; }
   .hero-kicker { margin-bottom:12px; }
-  .primary { margin-top:16px; }
+  .hero-actions { margin-top:16px; }
   .shelf { margin-top:26px; }
   .shelf header { display:flex; gap:8px; align-items:center; margin-bottom:12px; }
   .shelf h2 { margin:0 auto 0 0; font:400 clamp(24px,3vw,34px)/1.1 var(--serif); letter-spacing:-.04em; }
@@ -313,7 +316,7 @@ const appearance = (() => {
   li .more { position:absolute; right:0; bottom:0; }
   .more svg { width:24px; height:24px; fill:currentColor; }
   .more:hover,.more[aria-expanded="true"],.dismiss:hover { color:var(--accent); background:var(--hover); }
-  #hero .more { display:inline-grid; vertical-align:middle; margin:16px 0 0 5px; color:#fff9f0; background:#fff1; }
+  #hero .more { display:inline-grid; flex-shrink:0; margin:0; color:#fff9f0; background:#fff1; }
   #hero .more:hover,#hero .more[aria-expanded="true"] { background:#fff3; }
   #issue-menu { position:fixed; z-index:25; background:var(--overlay); color:var(--overlay-text); border:1px solid var(--overlay-line); padding:5px; border-radius:10px; box-shadow:0 8px 30px #20162140; width:min(246px,calc(100vw - 20px)); max-height:calc(100dvh - 20px); overflow:auto; }
   #issue-menu button { display:flex; align-items:center; gap:11px; padding:0 12px; min-height:44px; width:100%; border:0; border-radius:5px; color:inherit; background:none; font-size:.91rem; text-align:left; }
@@ -352,7 +355,7 @@ const appearance = (() => {
         <p id="hero-kicker" class="hero-kicker"></p>
         <h2 id="hero-title" class="hero-title"></h2>
         <p id="hero-meta" class="hero-meta"></p>
-        <button id="hero-open" class="primary" type="button"><span id="hero-action"></span><span aria-hidden="true">→</span></button>
+        <div class="hero-actions"><button id="hero-open" class="primary" type="button"><span id="hero-action"></span><span aria-hidden="true">→</span></button></div>
       </div>
       <div class="hero-art"><img id="hero-cover" alt="" decoding="async"></div>
     </section>
