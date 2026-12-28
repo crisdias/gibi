@@ -181,9 +181,9 @@
   .issue-count { position:absolute; right:8px; bottom:10px; background:#231b23ed; color:white; font:700 .85rem/1 var(--sans); padding:6px 9px; border-radius:5px; }
   .catalog { padding-top:32px; }
   .catalog-heading h1 { font-size:clamp(34px,4vw,52px); overflow-wrap:anywhere; }
-  .edit, #back-library, #reset-series { border:none; background:none; padding:9px 0; color:var(--accent); font-size:.8rem; text-align:left; }
+  #back-library, #reset-series { border:none; background:none; padding:9px 0; color:var(--accent); font-size:.8rem; text-align:left; }
   #back-library { margin-bottom:14px; font-size:.96rem; }
-  .edit:hover, #back-library:hover, #reset-series:hover { text-decoration:underline; }
+  #back-library:hover, #reset-series:hover { text-decoration:underline; }
   dialog { width:min(430px,92vw); border:0; border-radius:12px; color:var(--ink); padding:24px; background:var(--paper); }
   dialog::backdrop { background:#1e1723a6; }
   dialog h2 { margin:0; font-family:var(--serif); }
@@ -202,11 +202,28 @@
     .shelf header button { width:34px; height:34px; }
     .shelf h2 { font-size:22px; }
   }
-  #book-grid li { position:relative; min-width:0; }
-  #book-grid .book-card:not([data-series]) .book-meta { padding-right:36px; min-height:26px; }
-  #book-grid .edit { display:grid; place-items:center; position:absolute; right:0; top:calc(100% - 38px); width:36px; height:36px; padding:0; border-radius:50%; color:var(--muted); }
-  #book-grid li:has(.edit) { align-self:start; }
-  #book-grid .edit:hover { background:#e8ded4; color:var(--accent); }
+  #book-grid li, .strip li { position:relative; min-width:0; align-self:start; }
+  li:has(.more) .book-meta { display:flex; align-items:center; padding-right:40px; min-height:40px; }
+  .more, .dismiss { display:grid; place-items:center; width:40px; height:40px; padding:0; border:0; border-radius:50%; color:var(--muted); background:none; }
+  li .more { position:absolute; right:0; bottom:0; }
+  .more svg { width:24px; height:24px; fill:currentColor; }
+  .more:hover,.more[aria-expanded="true"],.dismiss:hover { color:var(--accent); background:#e8ded4; }
+  #hero .more { display:inline-grid; vertical-align:middle; margin:16px 0 0 5px; color:var(--paper); background:#fff1; }
+  #hero .more:hover,#hero .more[aria-expanded="true"] { background:#fff3; }
+  #issue-menu { position:fixed; z-index:25; background:#29232a; color:#fffaf4; padding:6px; border-radius:10px; box-shadow:0 8px 30px #20162140; width:min(246px,calc(100vw - 20px)); max-height:calc(100dvh - 20px); overflow:auto; }
+  #issue-menu button { display:flex; align-items:center; gap:11px; padding:0 12px; min-height:44px; width:100%; border:0; border-radius:5px; color:inherit; background:none; font-size:.91rem; text-align:left; }
+  #issue-menu svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  #issue-menu button:not(:disabled):is(:hover,:focus-visible) { background:#ffffff20; outline:none; }
+  #issue-menu button:disabled { color:#aca3aa; }
+  #issue-menu [data-action=info] { margin-top:7px; position:relative; }
+  #issue-menu [data-action=info]::before { content:""; position:absolute; inset:-4px 7px auto; height:1px; background:#ffffff25; }
+  #file-dialog { width:min(530px,94vw); }
+  .dismiss { float:right; margin:-8px -8px 0 8px; font-size:24px; }
+  #file-fields { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:13px 16px; font-size:.9rem; line-height:1.4; margin:20px 0 0; }
+  #file-fields dt { color:var(--muted); }
+  #file-fields dd { margin:0; overflow-wrap:anywhere; }
+  #file-fields dd:last-child { font-family:monospace; user-select:all; }
+  #issue-status { position:fixed; z-index:26; bottom:22px; left:50%; transform:translateX(-50%); width:max-content; max-width:90vw; padding:12px 18px; background:#29232a; color:white; border-radius:8px; font-size:.9rem; }
 </style>
 </head>
 <body>
@@ -256,6 +273,20 @@
     </section>
   </main>
 </div>
+<div id="issue-menu" role="menu" aria-label="Opções da revista" hidden>
+  <button role="menuitem" data-action="read"><svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>Marcar como lido</button>
+  <button role="menuitem" data-action="unread"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>Marcar como não lido</button>
+  <button role="menuitem" data-action="info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.5"/></svg>Mostrar informações</button>
+  <button role="menuitem" data-action="edit"><svg viewBox="0 0 24 24"><path d="M14 5l5 5M4 15l13-13 5 5-13 13-6 1z"/></svg>Editar série</button>
+</div>
+<dialog id="file-dialog" aria-labelledby="file-heading">
+  <form method="dialog"><button aria-label="Fechar" class="dismiss">×</button></form>
+  <h2 id="file-heading">Informações do arquivo</h2>
+  <p id="file-book"></p>
+  <p role="status" id="file-status"></p>
+  <dl id="file-fields"></dl>
+</dialog>
+<div id="issue-status" role="status" hidden></div>
 <dialog id="series-dialog" aria-labelledby="edit-heading">
   <form id="edit-form">
     <h2 id="edit-heading">Editar série</h2>
@@ -352,7 +383,138 @@ let editing = null;
 const editions = n => count.format(n) + (n === 1 ? ' edição' : ' edições');
 const inProgress = book => book.page > 0 && book.page < book.pages;
 
-function card(book, group = null, compact = false) {
+const menu = element('issue-menu');
+const fileDialog = element('file-dialog');
+let menuTarget, noticeTimer, fileRequest = 0;
+const marking = new Set();
+
+function moreButton(book) {
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'more';
+  trigger.dataset.issue = book.id;
+  trigger.setAttribute('aria-label', 'Opções de ' + book.title);
+  trigger.setAttribute('aria-haspopup', 'menu');
+  trigger.setAttribute('aria-controls', menu.id);
+  trigger.setAttribute('aria-expanded', 'false');
+  trigger.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+  trigger.addEventListener('click', () => {
+    if (trigger === menuTarget) return hideMenu();
+    hideMenu();
+    menuTarget = trigger;
+    trigger.setAttribute('aria-expanded','true');
+    menu.querySelector('[data-action=read]').disabled = book.page === book.pages || marking.has(book.id);
+    menu.querySelector('[data-action=unread]').disabled = !book.page || marking.has(book.id);
+    menu.hidden = false;
+    const box = trigger.getBoundingClientRect();
+    const x = Math.max(10, Math.min(box.right-menu.offsetWidth, innerWidth-menu.offsetWidth-10));
+    const y = box.bottom + menu.offsetHeight + 16 <= innerHeight ? box.bottom + 6 : box.top-menu.offsetHeight-6;
+    menu.style.left = x + 'px';
+    menu.style.top = Math.max(10,y) + 'px';
+    menu.querySelector('button:enabled').focus({preventScroll:true});
+  });
+  return trigger;
+}
+function hideMenu(focus = false) {
+  menu.hidden = true;
+  menuTarget?.setAttribute('aria-expanded','false');
+  if (focus) menuTarget?.focus({preventScroll:true});
+  menuTarget = null;
+}
+document.addEventListener('pointerdown', event => {
+  if (menuTarget && !menu.contains(event.target) && !menuTarget.contains(event.target)) hideMenu();
+});
+window.addEventListener('resize', () => hideMenu());
+document.addEventListener('scroll', event => {
+  if (menuTarget && event.target !== menu) hideMenu();
+},true);
+menu.addEventListener('keydown', event => {
+  if (event.key === 'Escape' || event.key === 'Tab') {
+    if (event.key === 'Escape') event.preventDefault();
+    hideMenu(true);
+    return;
+  }
+  const choices = [...menu.querySelectorAll('button:enabled')];
+  const i = choices.indexOf(document.activeElement);
+  const next = {ArrowDown:i+1, ArrowUp:i-1, Home:0, End:choices.length-1}[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  choices[(next+choices.length)%choices.length].focus();
+});
+menu.addEventListener('click', event => {
+  const action = event.target.closest('button')?.dataset.action;
+  if (!action || !menuTarget) return;
+  const issue = books.find(b => b.id === menuTarget.dataset.issue);
+  const source = menuTarget.closest('section')?.id || 'book-grid';
+  hideMenu(true);
+  if (!issue) return;
+  if (action === 'info') showFile(issue);
+  else if (action === 'edit') editSeries(issue);
+  else markIssue(issue,action === 'read',source);
+});
+
+function notifyIssue(text) {
+  const status = element('issue-status');
+  status.textContent = text;
+  status.hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => status.hidden = true, 3800);
+}
+async function markIssue(book,read,source) {
+  if (marking.has(book.id)) return;
+  marking.add(book.id);
+  try {
+    const response = await fetch('/api/progress', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id:book.id, page:read ? book.pages : 0, revision:book.revision})
+    });
+    if (!response.ok && response.status !== 409) throw new Error();
+    const state = await response.json();
+    const saved = books.find(b=>b.id===book.id);
+    if (saved && state.revision >= saved.revision) Object.assign(saved,state);
+    const stopped = lastSession;
+    if (stopped?.book.id === book.id && !current && response.ok) stopped.pending = 0;
+    if (!current) {
+      renderLibrary();
+      element(source)?.querySelector('[data-issue="'+book.id+'"]')?.focus({preventScroll:true});
+      notifyIssue(response.status === 409 ? 'A leitura mudou em outro dispositivo. Confira a posição antes de tentar de novo.' :
+        read ? 'Revista marcada como lida.' : 'Revista marcada como não lida.');
+    }
+  } catch {
+    notifyIssue('Não foi possível atualizar a leitura.');
+  } finally {
+    marking.delete(book.id);
+  }
+}
+
+async function showFile(book) {
+  const fields = element('file-fields');
+  const status = element('file-status');
+  const request = ++fileRequest;
+  element('file-book').textContent = book.title;
+  status.textContent = 'Consultando arquivo…';
+  fields.replaceChildren();
+  fileDialog.showModal();
+  try {
+    const response = await fetch('/api/books/'+encodeURIComponent(book.id)+'/info');
+    if (!response.ok) throw new Error();
+    const info = await response.json();
+    if (request !== fileRequest || !fileDialog.open) return;
+    const size = (info.size/1048576).toLocaleString('pt-BR',{maximumFractionDigits:2})+' MiB ('+count.format(info.size)+' bytes)';
+    const date = new Date(info.modified*1000).toLocaleString('pt-BR');
+    status.textContent = '';
+    for (const [label,value] of [['Formato',info.format],['Tamanho',size],['Páginas',count.format(info.pages)],['Modificado',date],['Caminho',info.path]]) {
+      const dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label;
+      dd.textContent = value;
+      fields.append(dt,dd);
+    }
+  } catch {
+    if (request === fileRequest) status.textContent = 'Não foi possível consultar o arquivo.';
+  }
+}
+
+function card(book, group = null) {
   const node = element('book-template').content.cloneNode(true);
   const button = node.querySelector('button');
   const image = node.querySelector('img');
@@ -382,21 +544,13 @@ function card(book, group = null, compact = false) {
     badge.textContent = count.format(group.length);
     badge.setAttribute('aria-hidden', 'true');
     button.querySelector('.cover').append(badge);
+    if (group.length === 1) node.querySelector('li').append(moreButton(book));
   } else {
     button.dataset.bookId = book.id;
     button.addEventListener('click', () => openBook(book.id, button));
     name.textContent = book.title;
     meta.textContent = bookLine(book);
-    if (!compact) {
-      const edit = document.createElement('button');
-      edit.type = 'button';
-      edit.className = 'edit';
-      edit.title = 'Editar série';
-      edit.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 5l5 5M4 15l13-13 5 5-13 13-6 1z"/></svg>';
-      edit.setAttribute('aria-label', 'Editar série de ' + book.title);
-      edit.addEventListener('click', () => editSeries(book));
-      node.querySelector('li').append(edit);
-    }
+    node.querySelector('li').append(moreButton(book));
   }
   if (progress > 0) {
     track.hidden = false;
@@ -464,6 +618,8 @@ function goBack() {
 }
 
 function restoreView(view) {
+  hideMenu();
+  if (fileDialog.open) fileDialog.close();
   const version = ++navigation;
   cancelAnimationFrame(saveFrame);
   saveFrame = 0;
@@ -497,10 +653,11 @@ function shelf(id, items) {
   const section = element(id);
   section.hidden = !items.length;
   const strip = section.querySelector('ul');
-  strip.replaceChildren(...items.map(book => card(book,null,true)));
+  strip.replaceChildren(...items.map(book => card(book)));
 }
 
 function renderGrid() {
+  hideMenu();
   const query = normalized(search.value.trim());
   const groups = new Map();
   for (const book of books) {
@@ -536,7 +693,9 @@ function renderLibrary() {
   const reading = books.filter(inProgress).sort((a,b) => b.updated-a.updated);
   featured = reading.shift();
   element('hero').hidden = !featured;
+  element('hero').querySelector('.more')?.remove();
   if (featured) {
+    element('hero-open').after(moreButton(featured));
     const image = element('hero-cover');
     image.hidden = false;
     image.onerror = () => { image.hidden = true; };
@@ -586,6 +745,12 @@ async function changeSeries(name) {
     if (!response.ok) throw new Error();
     await fetchBooks();
     if (version !== navigation) return;
+    if (!selected) {
+      element('series-dialog').close();
+      renderLibrary();
+      notifyIssue('Série atualizada.');
+      return;
+    }
     selected = books.find(b=>b.id===id)?.series || '';
     search.value = '';
     element('series-dialog').close();

@@ -46,7 +46,7 @@ Set `GIBI_LIBRARY` to the folder containing your archives. It defaults to `comic
 
 Use a folder per series, volume or crossover to keep its issues together. For example, `Orbit (vol. 2)/Orbit 007.cbz` and `Orbit (vol. 2)/Orbit Annual.cbz` appear together. For files at the library root or in generic folders such as `One-Shots`, Gibi checks the embedded `ComicInfo.xml` series, an optional local `komga.json` map of book IDs to series names in the data directory, and finally the filename. No external metadata service is contacted. Existing books without addition dates use file modification times.
 
-Use the pencil beside an issue to correct its series or restore the automatic choice. Corrections are stored in SQLite and shared across devices. The original files and reading positions stay in place.
+Use the **…** menu below an issue to mark it as read or unread, view file details, or correct its series. Marking an issue unread clears its reading position. File details include the server path, size, format, page count and modification time. Anyone with access to the reader can see these details. Select **Editar série** to change the series or restore the automatic choice. Corrections are stored in SQLite and shared across devices. The original files and reading positions stay in place.
 
 Gibi uses each archive filename as its issue title. It reads pages in natural filename order directly from the archives. Each uncompressed image is limited to 32 MiB.
 

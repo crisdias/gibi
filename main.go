@@ -77,15 +77,15 @@ func books(w http.ResponseWriter, r *http.Request) {
 func save(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		ID       string
-		Page     int
+		Page     *int
 		Revision *int
 	}
-	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") || json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&in) != nil || in.Revision == nil || in.Page < 1 {
+	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") || json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&in) != nil || in.Revision == nil || in.Page == nil || *in.Page < 0 {
 		w.WriteHeader(400)
 		return
 	}
 	var p Progress
-	e := db.QueryRow(`UPDATE books SET page=?,updated=unixepoch(),revision=revision+1 WHERE id=? AND present=1 AND revision=? AND pages>=? RETURNING page,updated,revision`, in.Page, in.ID, *in.Revision, in.Page).Scan(&p.Page, &p.Updated, &p.Revision)
+	e := db.QueryRow(`UPDATE books SET page=?,updated=unixepoch(),revision=revision+1 WHERE id=? AND present=1 AND revision=? AND pages>=? RETURNING page,updated,revision`, *in.Page, in.ID, *in.Revision, *in.Page).Scan(&p.Page, &p.Updated, &p.Revision)
 	if e == nil {
 		respond(w, 200, p)
 		return
@@ -99,7 +99,7 @@ func save(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(404)
 		return
 	}
-	if in.Page > n {
+	if *in.Page > n {
 		w.WriteHeader(400)
 		return
 	}
@@ -148,6 +148,7 @@ func routes() http.Handler {
 		w.Write(html)
 	})
 	mux.HandleFunc("GET /api/books", books)
+	mux.HandleFunc("GET /api/books/{id}/info", fileInfo)
 	mux.HandleFunc("POST /api/progress", save)
 	mux.HandleFunc("POST /api/series", setSeries)
 	mux.HandleFunc("GET /page/{id}/{n}", page)

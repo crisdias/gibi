@@ -38,6 +38,14 @@ func TestProgress(t *testing.T) {
 	if db.QueryRow("SELECT page FROM books").Scan(&p) != nil || p != 2 {
 		t.Fatal(p)
 	}
+	post(`{"id":"b","revision":1}`, origin, 400)
+	post(`{"id":"b","page":-1,"revision":1}`, origin, 400)
+	post(`{"id":"b","page":4,"revision":1}`, origin, 200)
+	post(`{"id":"b","page":0,"revision":1}`, origin, 409)
+	post(`{"id":"b","page":0,"revision":2}`, origin, 200)
+	if db.QueryRow("SELECT page FROM books").Scan(&p) != nil || p != 0 {
+		t.Fatal(p)
+	}
 }
 func TestPages(t *testing.T) {
 	t.Chdir(t.TempDir())
