@@ -1,0 +1,17 @@
+[Unit]
+Description=Gibi - personal comic reader
+After=network.target
+[Service]
+WorkingDirectory=%h/.local/share/gibi
+ExecStart=%h/dev/gibi/gibi
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/.local/share/gibi
+Environment=GOMEMLIMIT=48MiB GOMAXPROCS=2
+[Install]
+WantedBy=default.target

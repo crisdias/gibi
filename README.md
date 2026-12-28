@@ -1,0 +1,57 @@
+# Gibi
+
+Gibi is a self-hosted comic reader for one person using several devices. Open a CBZ or CBR in a browser, read a few pages on a tablet, then pick up on a laptop. The server saves the last page you viewed in SQLite.
+
+The web interface is in Brazilian Portuguese. It ships inside the Go binary and needs no separate frontend build or external metadata service.
+
+## Quick start
+
+Install the Go toolchain specified in [go.mod](go.mod) or a newer compatible version. Put at least one CBZ or CBR in your library, then run the following commands from a shell on Linux or macOS.
+
+```sh
+git clone https://github.com/crisdias/gibi.git
+cd gibi
+go test ./...
+go build -o gibi .
+export GIBI_LIBRARY="$HOME/Comics"
+mkdir -p data
+cd data
+../gibi
+```
+
+Open [http://127.0.0.1:18459](http://127.0.0.1:18459). The first scan runs in the background. Refresh the library once the scan finishes. Gibi checks for changes every 30 minutes.
+
+To build the catalog without starting the web server, run `../gibi indexar` from the same data directory with the same environment.
+
+## Read on a tablet or laptop
+
+Gibi listens on loopback only. To use it from other devices, put an HTTPS reverse proxy on the same machine and restrict access to trusted devices, for example through a private VPN. **Anyone who can reach the reader can view the library and change the shared reading position.** Gibi has no login screen or separate user accounts.
+
+Set `GIBI_HOST` to the hostname the proxy passes in the HTTP Host header, including a nonstandard port if needed. For example, use `GIBI_HOST=comics.example.org` for `https://comics.example.org`. Preserve the original Host header and proxy the root path to `http://127.0.0.1:18459`. Keep the proxy private. The host check alone does not authenticate readers.
+
+## Reader controls
+
+- Choose **Página inteira** to fit the whole page, **Largura** to fit the width, or **Altura** to fit the height. Each browser remembers its own selection.
+- Tap the sides or use the left and right arrow keys to turn pages. Tap the center to hide or show controls.
+- Pinch to zoom up to 5× and drag to pan. Pinch back to within 8% of the original fit or tap the percentage button to restore it.
+- Use the page number field to jump to a page. Press Escape to return to the library.
+
+If two devices try to save different positions, the reader offers to resume from the newer server position.
+
+## Library and data
+
+Set `GIBI_LIBRARY` to the folder containing your archives. It defaults to `comics` under the working directory. Gibi scans subfolders, uses each archive filename as the title, and uses its parent folder as the series filter. It reads pages in natural filename order directly from the archives. Each uncompressed image is limited to 32 MiB.
+
+The working directory contains `gibi.db` (catalog and reading progress) and `capas/` (regenerable JPEG thumbnails). Keep it separate from the library. Back up the database with SQLite's backup tool or stop the server before copying it. Book IDs depend on relative paths, so renaming or moving a file within the library changes its ID.
+
+The optional [systemd user unit](gibi.service) expects the binary in `~/dev/gibi/gibi` and a writable `~/.local/share/gibi` directory. Set environment variables in a user service override. The library only needs read access.
+
+`GET /health` returns HTTP 200 when the catalog has an accessible book and the scanner has reported no failure. An empty library returns HTTP 503.
+
+## Credits
+
+Vibe coded with Astra 6.3
+
+## License
+
+[MIT](LICENSE)

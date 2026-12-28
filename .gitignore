@@ -1,0 +1,17 @@
+/gibi
+/gibi.exe
+/gibi.novo
+!/gibi.service
+/data/
+/capas/
+/comics/
+*.db
+*.db-*
+*.sqlite*
+*.cbz
+*.cbr
+*.CBZ
+*.CBR
+.env*
+*.log
+.DS_Store

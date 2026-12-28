@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f3eb">
+<title>Gibi</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f7f3eb;
+    --ink: #221d20;
+    --muted: #645958;
+    --line: #d7ccc2;
+    --accent: #942f42;
+    --night: #221a22;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+  body.reading { overflow: hidden; }
+  button, input, select { font: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid #ba5670; outline-offset: 4px; }
+  .frame { width: min(1280px, 100% - 88px); margin-inline: auto; }
+  .masthead { border-bottom: 1px solid var(--line); }
+  .masthead .frame { display: flex; align-items: center; min-height: 86px; }
+  .brand { margin: -5px 0 0; font: 700 46px/.9 var(--serif); letter-spacing: -.09em; }
+  .brand i { color: var(--accent); font-style: normal; }
+  .hero {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 1.1fr .9fr;
+    align-items: center;
+    min-height: 326px;
+    margin-top: 36px;
+    overflow: hidden;
+    color: #fff9f0;
+    background: radial-gradient(ellipse at 75% 58%, #663342 0, #39232f 44%, #231b23 76%);
+    border-radius: 9px;
+  }
+  .hero::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(circle, #fff8 1px, transparent 1.5px) 0 0 / 8px 8px;
+    opacity: .12;
+    mask-image: linear-gradient(105deg, transparent 43%, black);
+    content: "";
+  }
+  .hero-copy { padding: 36px clamp(28px, 5vw, 72px); }
+  .hero-kicker { margin: 0 0 18px; color: #f1b6bc; font-size: .72rem; font-weight: 730; letter-spacing: .15em; text-transform: uppercase; }
+  .hero-title { margin: 0; font: 400 clamp(36px, 5vw, 64px)/.99 var(--serif); letter-spacing: -.052em; overflow-wrap: anywhere; }
+  .hero-meta { margin: 14px 0 0; color: #ead7d7; font-size: .85rem; }
+  .primary { display: inline-flex; align-items: center; gap: 18px; min-height: 46px; margin-top: 25px; padding: 9px 16px; border: 0; border-radius: 4px; background: #fff2e5; color: #34202a; font-size: .85rem; font-weight: 730; }
+  .primary:hover { background: #f1b6bc; }
+  .hero-art { display: grid; min-width: 0; min-height: 326px; place-items: center; padding: 28px 28px 28px 0; }
+  .hero-art img { width: auto; max-width: 100%; height: 256px; object-fit: contain; border-radius: 3px; box-shadow: 4px 14px 32px #120a14a8; transform: rotate(5deg); }
+  .catalog { padding-block: 50px 72px; }
+  .catalog-heading { display: flex; align-items: baseline; gap: 18px; margin-bottom: 20px; flex-wrap: wrap; }
+  .catalog-heading h1 { margin: 0; font: 400 clamp(42px, 6vw, 69px)/.98 var(--serif); letter-spacing: -.061em; }
+  .count { margin: 0; color: var(--muted); font-size: .84rem; }
+  .filters { display: flex; gap: 10px; align-items: center; margin-bottom: 24px; }
+  .search { display: flex; position: relative; align-items: center; width: min(400px, 100%); }
+  .search::before { z-index: 1; pointer-events: none; position: absolute; left: 14px; width: 11px; height: 11px; border: 1.6px solid var(--muted); border-radius: 50%; content: ""; }
+  .search::after { z-index: 1; pointer-events: none; position: absolute; left: 25px; top: calc(50% + 5px); width: 6px; height: 1.6px; background: var(--muted); transform: rotate(45deg); content: ""; }
+  .filters input, .filters select { width: 100%; min-height: 45px; border: 1px solid var(--line); border-radius: 4px; background: #fffaf3; color: var(--ink); }
+  .filters input { padding: 8px 12px 8px 37px; }
+  .filters input::placeholder { color: var(--muted); opacity: 1; }
+  .filters select { width: auto; max-width: min(330px, 44%); padding: 8px 25px 8px 12px; }
+  .book-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 30px 20px; padding: 0; margin: 0; list-style: none; }
+  .book-card { display: grid; gap: 6px; width: 100%; padding: 0; border: 0; text-align: left; color: inherit; background: transparent; }
+  .cover { position: relative; isolation: isolate; display: grid; place-items: center; overflow: hidden; aspect-ratio: 2 / 3; border-radius: 4px; background: #e8ded4; }
+  .book-grid li:nth-child(3n + 2) .cover { background: #e1ded8; }
+  .book-grid li:nth-child(3n) .cover { background: #e6d8d5; }
+  .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: scale .18s ease; }
+  .book-card:hover .cover img { scale: 1.034; }
+  .cover-fallback { padding: 10px; text-align: center; color: #5e5050; font-size: .8rem; }
+  .progress-track { position: absolute; z-index: 2; bottom: 0; inset-inline: 0; height: 4px; background: #1e15198c; }
+  .progress-track span { display: block; height: 100%; background: #fda4af; }
+  .book-title { margin-top: 5px; font: 700 clamp(16px, 1.45vw, 21px)/1.17 var(--serif); overflow-wrap: anywhere; }
+  .book-meta { color: var(--muted); font-size: .79rem; line-height: 1.4; overflow-wrap: anywhere; }
+  .status { color: var(--muted); }
+  .notice { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 16px; margin-bottom: 16px; }
+  .notice p { margin: 0; }
+  .notice button { border: 0; padding: 0; text-decoration: underline; color: var(--accent); background: transparent; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .reader { position: fixed; z-index: 10; inset: 0; color-scheme: dark; background: #141215; color: #fff7f1; }
+  .reader-stage { overflow:auto; touch-action:none; overscroll-behavior:contain; scrollbar-width:none; overflow-anchor:none; }
+  .reader-stage::-webkit-scrollbar { display:none; }
+  .page-holder { display:flex; width:max-content; height:max-content; min-width:100%; min-height:100%; }
+  .reader-page { display:block; margin:auto; flex:none; user-select:none; -webkit-touch-callout:none; }
+  #fit-page { display:block; width:auto; min-width:0; flex-shrink:0; cursor:pointer; }
+  #reset-zoom { white-space:nowrap; }
+  @media(max-width:470px) { .reader-top:has(#reset-zoom:not([hidden])) .reader-title { display:none; } }
+  .reader-bar { position: absolute; z-index: 2; inset-inline: 0; display: flex; gap: 10px; justify-content: space-between; align-items: center; background: #231c25f7; }
+  .reader-top { top: 0; min-height: 59px; padding: max(7px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 7px max(12px, env(safe-area-inset-left)); }
+  .reader-bottom { bottom: 0; min-height: 59px; padding: 7px max(12px, env(safe-area-inset-right)) max(7px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); justify-content: center; }
+  .reader-title { min-width: 0; margin: 0 auto 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 1.02rem/1.4 var(--serif); }
+  .reader-button, .page-number { min-height: 42px; min-width: 42px; border: 1px solid #756371; border-radius: 4px; color: inherit; background: #342a35; }
+  .reader-button { display: inline-grid; place-items: center; padding: 6px 10px; font-size: .84rem; font-weight: 650; }
+  .reader-button:hover { background: #51394b; }
+  .reader-button:disabled { opacity: .38; }
+  .reader-arrow { font-size: 1.15rem; }
+  .reader[data-controls="hidden"] .reader-bar { display: none; }
+  .page-form { display: flex; align-items: center; gap: 8px; margin-inline: 3px; font-size: .86rem; }
+  .page-number { width: 60px; text-align: center; appearance: textfield; }
+  .page-number::-webkit-inner-spin-button, .page-number::-webkit-outer-spin-button { appearance: none; }
+  .page-message { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; padding: 68px 22px; text-align: center; pointer-events: none; }
+  .page-message p { margin: 0 0 12px; }
+  .page-message button { pointer-events: auto; }
+  .reader-alert {
+    position: absolute;
+    z-index: 3;
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    left: 50%;
+    width: min(450px, 100% - 24px);
+    padding: 12px 14px;
+    transform: translateX(-50%);
+    border: 1px solid #b36a83;
+    border-radius: 5px;
+    background: #362331;
+    color: #fff7f1;
+    font-size: .85rem;
+  }
+  .reader-alert p { margin: 0 0 8px; }
+  .reader-alert button { min-height: 34px; }
+  @media (max-width: 1060px) { .book-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 790px) {
+    .frame { width: calc(100% - 44px); }
+    .book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .frame { width: calc(100% - 30px); }
+    .masthead .frame { min-height: 65px; }
+    .brand { font-size: 38px; }
+    .hero { min-height: 208px; margin-top: 19px; grid-template-columns: 1.25fr .75fr; }
+    .hero-copy { padding: 23px 9px 23px 17px; }
+    .hero-kicker { margin-bottom: 10px; font-size: .63rem; letter-spacing: .095em; }
+    .hero-title { font-size: clamp(25px, 7vw, 37px); }
+    .hero-meta { margin-top: 9px; font-size: .72rem; }
+    .primary { margin-top: 15px; min-height: 40px; gap: 7px; padding-inline: 8px; font-size: .73rem; }
+    .hero-art { min-height: 208px; padding: 21px 14px 21px 3px; }
+    .hero-art img { height: 150px; }
+    .catalog { padding-block: 32px 42px; }
+    .catalog-heading { gap: 10px; margin-bottom: 16px; }
+    .filters { gap: 7px; margin-bottom: 18px; }
+    .filters input, .filters select, .page-number { font-size: 16px; }
+    .filters select { max-width: 44%; padding-right: 4px; }
+    .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
+    .reader-top { gap: 6px; }
+    .reader-title { font-size: .85rem; }
+    .reader-top .reader-button { padding-inline: 7px; font-size: .75rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  .reader { display:grid; grid-template-rows:auto minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr); }
+  .reader-bar { position:relative; }
+  .reader-top { grid-row:1; }
+  .reader-bottom { grid-row:3; }
+  .reader-stage { position:relative; grid-row:2; container-type:size; }
+
+</style>
+</head>
+<body>
+<div id="library">
+  <header class="masthead"><div class="frame"><p class="brand">gibi<i>.</i></p></div></header>
+  <main class="frame">
+    <section id="hero" class="hero" aria-labelledby="hero-title" hidden>
+      <div class="hero-copy">
+        <p id="hero-kicker" class="hero-kicker"></p>
+        <h2 id="hero-title" class="hero-title"></h2>
+        <p id="hero-meta" class="hero-meta"></p>
+        <button id="hero-open" class="primary" type="button"><span id="hero-action"></span><span aria-hidden="true">→</span></button>
+      </div>
+      <div class="hero-art"><img id="hero-cover" alt="" decoding="async"></div>
+    </section>
+    <section class="catalog" aria-labelledby="catalog-title">
+      <div class="catalog-heading">
+        <h1 id="catalog-title" tabindex="-1">Biblioteca</h1>
+        <p id="book-count" class="count" aria-live="polite"></p>
+      </div>
+      <div class="filters" id="filters" hidden>
+        <label class="search"><span class="sr-only">Buscar quadrinhos</span><input id="search" type="search" placeholder="Buscar quadrinhos" autocomplete="off"></label>
+        <label for="series" class="sr-only">Filtrar por série</label>
+        <select id="series"><option value="">Todas as séries</option></select>
+      </div>
+      <div id="library-notice" class="notice" hidden>
+        <p id="notice-text" role="status"></p>
+        <button id="library-retry" type="button">Tentar novamente</button>
+      </div>
+      <p id="library-state" class="status" role="status">Carregando biblioteca…</p>
+      <ul id="book-grid" class="book-grid"></ul>
+    </section>
+  </main>
+</div>
+<template id="book-template">
+  <li><button class="book-card" type="button">
+    <span class="cover">
+      <span class="cover-fallback" hidden>Capa indisponível</span>
+      <img alt="" loading="lazy" decoding="async">
+      <span class="progress-track" aria-hidden="true" hidden><span></span></span>
+    </span>
+    <span class="book-title"></span><span class="book-meta"></span>
+  </button></li>
+</template>
+<section id="reader" class="reader" data-fit="screen" data-controls="visible" role="dialog" aria-modal="true" aria-labelledby="reader-title" tabindex="-1" hidden>
+  <div id="reader-stage" class="reader-stage"><div id="page-holder" class="page-holder"></div></div>
+  <div id="page-message" class="page-message" hidden>
+    <p id="page-message-text" role="status"></p>
+    <button id="page-retry" class="reader-button" type="button" hidden>Tentar novamente</button>
+  </div>
+  <header class="reader-bar reader-top">
+    <button id="close-reader" class="reader-button" type="button" aria-label="Voltar à biblioteca" title="Voltar à biblioteca">← <span class="sr-only">Biblioteca</span></button>
+    <h2 id="reader-title" class="reader-title"></h2>
+    <button id="reset-zoom" class="reader-button" type="button" aria-label="Voltar ao ajuste escolhido" title="Voltar ao ajuste escolhido" hidden></button>
+    <select id="fit-page" class="reader-button" aria-label="Ajustar por">
+      <option value="screen">Página inteira</option>
+      <option value="width">Largura</option>
+      <option value="height">Altura</option>
+    </select>
+    <button id="fullscreen" class="reader-button" type="button" aria-label="Entrar em tela cheia" title="Entrar em tela cheia" hidden>⛶</button>
+    <button id="hide-controls" class="reader-button" type="button" aria-label="Ocultar controles" title="Ocultar controles">⌃</button>
+  </header>
+  <footer class="reader-bar reader-bottom">
+    <button id="previous-page" class="reader-button reader-arrow" type="button" aria-label="Página anterior" title="Página anterior">←</button>
+    <form id="page-form" class="page-form">
+      <label class="sr-only" for="page-number">Pular para a página</label>
+      <input id="page-number" class="page-number" type="number" inputmode="numeric" min="1" required>
+      <span id="page-total" aria-hidden="true"></span>
+      <button class="reader-button" type="submit">Ir</button>
+    </form>
+    <button id="next-page" class="reader-button reader-arrow" type="button" aria-label="Próxima página" title="Próxima página">→</button>
+  </footer>
+  <div id="reader-alert" class="reader-alert" hidden>
+    <p id="reader-alert-text" role="status"></p>
+    <button id="reader-alert-action" class="reader-button" type="button"></button>
+  </div>
+  <p id="reader-announcement" class="sr-only" aria-live="polite"></p>
+</section>
+<script>
+'use strict';
+
+const element = id => document.getElementById(id);
+const reader = element('reader');
+const stage = element('reader-stage');
+const holder = element('page-holder');
+const pageNumber = element('page-number');
+const library = element('library');
+const series = element('series');
+const search = element('search');
+const count = new Intl.NumberFormat('pt-BR');
+const titleOrder = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
+const coverUrl = book => '/cover/' + encodeURIComponent(book.id);
+const pageUrl = (book, page) => '/page/' + encodeURIComponent(book.id) + '/' + page;
+
+let books = [];
+let featured;
+let current;
+let lastSession;
+let opening = false;
+let openedFrom;
+let retryLibrary;
+let progressAlertAction;
+
+function normalized(text) {
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR');
+}
+
+function bookLine(book) {
+  if (book.page === book.pages && book.page > 0) return 'Concluído';
+  if (book.page > 0) return 'Pág. ' + count.format(book.page) + ' de ' + count.format(book.pages);
+  return count.format(book.pages) + (book.pages === 1 ? ' página' : ' páginas');
+}
+
+function renderGrid() {
+  const query = normalized(search.value.trim());
+  const visible = books.filter(book =>
+    (!series.value || book.series === series.value) &&
+    (!query || normalized(book.title + ' ' + book.series).includes(query))
+  );
+  element('book-count').textContent = books.length
+    ? count.format(visible.length) + (visible.length === 1 ? ' edição' : ' edições')
+    : '';
+  element('library-state').hidden = visible.length > 0;
+  element('library-state').textContent = books.length
+    ? 'Nenhum quadrinho corresponde aos filtros.'
+    : 'A biblioteca está vazia.';
+
+  const template = element('book-template');
+  const cards = visible.map(book => {
+    const node = template.content.cloneNode(true);
+    const button = node.querySelector('button');
+    const image = node.querySelector('img');
+    const track = node.querySelector('.progress-track');
+    button.dataset.bookId = book.id;
+    button.addEventListener('click', () => openBook(book.id, button));
+    node.querySelector('.book-title').textContent = book.title;
+    node.querySelector('.book-meta').textContent = [book.series, bookLine(book)].filter(Boolean).join(' · ');
+    image.onerror = () => {
+      image.hidden = true;
+      button.querySelector('.cover-fallback').hidden = false;
+    };
+    image.src = coverUrl(book);
+    if (book.page > 0) {
+      track.hidden = false;
+      track.firstElementChild.style.width = (100 * book.page / book.pages) + '%';
+    }
+    return node;
+  });
+  element('book-grid').replaceChildren(...cards);
+}
+
+function renderLibrary() {
+  const priorSeries = series.value;
+  const seriesNames = [...new Set(books.map(book => book.series).filter(Boolean))].sort(titleOrder.compare);
+  series.replaceChildren(new Option('Todas as séries', ''), ...seriesNames.map(name => new Option(name, name)));
+  if (seriesNames.includes(priorSeries)) series.value = priorSeries;
+  series.disabled = seriesNames.length === 0;
+  element('filters').hidden = books.length === 0;
+  featured = books
+    .filter(book => book.page > 0 && book.page < book.pages)
+    .sort((first, second) => second.updated - first.updated)[0] || books.find(book => book.page === 0);
+  element('hero').hidden = !featured;
+  if (featured) {
+    const image = element('hero-cover');
+    image.hidden = false;
+    image.onerror = () => { image.hidden = true; };
+    image.src = coverUrl(featured);
+    element('hero-kicker').textContent = featured.page ? 'Continue lendo' : 'Na estante';
+    element('hero-title').textContent = featured.title;
+    element('hero-meta').textContent = [featured.series, bookLine(featured)].filter(Boolean).join(' · ');
+    element('hero-action').textContent = featured.page ? 'Retomar leitura' : 'Começar leitura';
+  }
+  renderGrid();
+}
+
+function showLibraryNotice(message, retry) {
+  element('library-notice').hidden = !message;
+  element('notice-text').textContent = message || '';
+  element('library-retry').hidden = !retry;
+  retryLibrary = retry;
+}
+
+function showProgressAlert(message, actionLabel, action) {
+  element('reader-alert').hidden = !message;
+  element('reader-alert-text').textContent = message || '';
+  element('reader-alert-action').textContent = actionLabel || '';
+  progressAlertAction = action;
+}
+
+async function fetchBooks() {
+  const response = await fetch('/api/books', { cache: 'no-store' });
+  if (!response.ok) throw new Error('Não foi possível carregar a biblioteca.');
+  books = (await response.json()).sort((first, second) => titleOrder.compare(first.title, second.title));
+}
+
+async function loadLibrary() {
+  showLibraryNotice();
+  try {
+    await fetchBooks();
+    renderLibrary();
+  } catch {
+    element('library-state').hidden = true;
+    showLibraryNotice('Não foi possível carregar a biblioteca.', loadLibrary);
+  }
+}
+
+async function openBook(id, opener) {
+  if (opening || current) return;
+  opening = true;
+  library.setAttribute('aria-busy', 'true');
+  showLibraryNotice();
+  try {
+    await lastSession?.saving;
+    await fetchBooks();
+    const book = books.find(item => item.id === id);
+    if (!book) {
+      renderLibrary();
+      showLibraryNotice('Este quadrinho não está mais na biblioteca.');
+      return;
+    }
+    openedFrom = { id, hero: opener === element('hero-open') };
+    const session = { book, target: 0, loaded: 0, version: 0, pending: 0, saving: null, conflict: false };
+    current = lastSession = session;
+    library.inert = true;
+    document.body.classList.add('reading');
+    reader.hidden = false;
+    showProgressAlert();
+    displayControls(true);
+    element('reader-title').textContent = book.title;
+    pageNumber.max = book.pages;
+    element('page-total').textContent = '/ ' + count.format(book.pages);
+    loadPage(book.page || 1);
+    element('close-reader').focus({ preventScroll: true });
+  } catch {
+    showLibraryNotice('Não foi possível abrir o quadrinho.', () => openBook(id, opener));
+  } finally {
+    opening = false;
+    library.removeAttribute('aria-busy');
+  }
+}
+
+function closeBook() {
+  const session = current;
+  if (!session) return;
+  current = undefined;
+  reader.hidden = true;
+  holder.replaceChildren();
+  library.inert = false;
+  document.body.classList.remove('reading');
+  if (document.fullscreenElement === reader) document.exitFullscreen().catch(() => {});
+  renderLibrary();
+  restoreLibraryFocus();
+
+  session.saving?.then(() => {
+    if (!current && lastSession === session && !opening) refreshClosedSession(session);
+  });
+  if (!session.saving) refreshClosedSession(session);
+}
+
+function refreshClosedSession(session) {
+  const card = document.activeElement?.closest('.book-card');
+  renderLibrary();
+  if (card) restoreLibraryFocus(card.dataset.bookId);
+  if (session.pending && !session.conflict) {
+    showLibraryNotice('O progresso da última página não foi salvo.', async () => {
+      showLibraryNotice();
+      await saveProgress(session);
+      if (!current && lastSession === session) refreshClosedSession(session);
+    });
+  }
+}
+
+function restoreLibraryFocus(id = openedFrom?.id) {
+  const card = [...element('book-grid').querySelectorAll('.book-card')].find(button => button.dataset.bookId === id);
+  const closer = openedFrom?.hero && featured?.id === id ? element('hero-open') : card || element('catalog-title');
+  closer.focus({ preventScroll: true });
+}
+
+function updatePageControls(session) {
+  pageNumber.value = session.target;
+  element('previous-page').disabled = session.target <= 1;
+  element('next-page').disabled = session.target >= session.book.pages;
+}
+
+function loadPage(page, force = false) {
+  const session = current;
+  if (!session || !Number.isInteger(page) || page < 1 || page > session.book.pages) return;
+  if (page === session.target && !force) return;
+  session.target = page;
+  updatePageControls(session);
+  const version = ++session.version;
+  const image = new Image();
+  image.className = 'reader-page';
+  image.alt = 'Página ' + page;
+  image.draggable = false;
+  holder.replaceChildren();
+  stage.scrollTop = 0;
+  element('page-message-text').textContent = 'Carregando página ' + count.format(page) + '…';
+  element('page-message').hidden = false;
+  element('page-retry').hidden = true;
+
+  image.onload = () => {
+    if (current !== session || session.version !== version) return;
+    holder.replaceChildren(image);
+    resetFit();
+    element('page-message').hidden = true;
+    session.loaded = page;
+    element('reader-announcement').textContent = 'Página ' + count.format(page) + ' de ' + count.format(session.book.pages);
+    if (!session.conflict) {
+      session.pending = page;
+      saveProgress(session);
+    }
+  };
+  image.onerror = () => {
+    if (current !== session || session.version !== version) return;
+    element('page-message-text').textContent = 'Não foi possível carregar a página ' + count.format(page) + '.';
+    element('page-retry').hidden = false;
+  };
+  image.src = pageUrl(session.book, page);
+}
+
+function applyProgress(session, progress) {
+  Object.assign(session.book, progress);
+  const listed = books.find(book => book.id === session.book.id);
+  if (listed && listed !== session.book) Object.assign(listed, progress);
+}
+
+function saveProgress(session) {
+  if (session.saving || session.conflict || !session.pending) return session.saving;
+  session.saving = drainProgress(session).finally(() => { session.saving = null; });
+  return session.saving;
+}
+
+async function drainProgress(session) {
+  while (session.pending) {
+    const page = session.pending;
+    session.pending = 0;
+    if (page === session.book.page) continue;
+
+    try {
+      const result = await fetch('/api/progress', {
+        method: 'POST', keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: session.book.id, page, revision: session.book.revision }),
+      });
+      if (!result.ok && result.status !== 409) throw new Error('Falha ao salvar progresso');
+      const progress = await result.json();
+      applyProgress(session, progress);
+      if (result.status === 409) {
+        session.pending = 0;
+        session.conflict = true;
+        if (current === session) {
+          showProgressAlert(
+            'O progresso mudou em outro dispositivo. As páginas desta sessão não serão salvas até você retomar a leitura sincronizada.',
+            'Retomar na pág. ' + count.format(progress.page || 1),
+            () => resumeSynced(session),
+          );
+        }
+        return;
+      }
+      if (current === session) showProgressAlert();
+    } catch {
+      session.pending ||= page;
+      if (current === session) {
+        showProgressAlert('Não foi possível salvar o progresso.', 'Tentar novamente', () => saveProgress(session));
+      }
+      return;
+    }
+  }
+}
+
+async function resumeSynced(session) {
+  const action = element('reader-alert-action');
+  action.disabled = true;
+  try {
+    await fetchBooks();
+    if (current !== session) return;
+    const book = books.find(item => item.id === session.book.id);
+    if (!book) throw new Error('Quadrinho não encontrado');
+    session.book = book;
+    session.conflict = false;
+    pageNumber.max = book.pages;
+    element('page-total').textContent = '/ ' + count.format(book.pages);
+    showProgressAlert();
+    loadPage(book.page || 1, true);
+  } catch {
+    if (current === session) {
+      showProgressAlert('Não foi possível consultar o progresso sincronizado.', 'Tentar novamente', () => resumeSynced(session));
+    }
+  } finally {
+    action.disabled = false;
+  }
+}
+
+function turnPage(delta) {
+  if (current) loadPage(current.target + delta);
+}
+
+function displayControls(visible) {
+  reader.dataset.controls = visible ? 'visible' : 'hidden';
+  if (!visible) reader.focus({ preventScroll: true });
+}
+
+const fit = element('fit-page');
+const resetZoom = element('reset-zoom');
+try {
+  const saved = localStorage.getItem('gibi.fit');
+  if (['width', 'height', 'screen'].includes(saved)) fit.value = saved;
+} catch {}
+let zoom = 1, pinch, drag, previousSize, beforeZoom;
+let ignoreClickUntil = 0;
+const snapThreshold = 1.08;
+
+function layoutPage(anchor) {
+  const image = holder.firstElementChild;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!image || !image.naturalWidth || !w || !h) return;
+  const sx = w / image.naturalWidth, sy = h / image.naturalHeight;
+  const scale = (fit.value === 'width' ? sx : fit.value === 'height' ? sy : Math.min(sx, sy)) * zoom;
+  const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
+  image.style.width = width + 'px';
+  image.style.height = height + 'px';
+  previousSize = {w, h, width, height};
+  stage.scrollLeft = anchor ? anchor.u * width - anchor.x : 0;
+  stage.scrollTop = anchor ? anchor.v * height - anchor.y : 0;
+  resetZoom.hidden = zoom === 1;
+  resetZoom.textContent = Math.round(zoom * 100) + '% ↺';
+}
+
+function resetFit(restore = false) {
+  zoom = 1;
+  pinch = drag = null;
+  layoutPage();
+  if (restore && beforeZoom) {
+    stage.scrollLeft = beforeZoom.x;
+    stage.scrollTop = beforeZoom.y;
+  }
+  beforeZoom = null;
+}
+function chooseFit() {
+  reader.dataset.fit = fit.value;
+  try { localStorage.setItem('gibi.fit', fit.value); } catch {}
+  resetFit();
+}
+reader.dataset.fit = fit.value;
+fit.addEventListener('change', chooseFit);
+resetZoom.addEventListener('click', () => resetFit(true));
+new ResizeObserver(() => {
+  if (!holder.firstElementChild || !stage.clientWidth || !stage.clientHeight) return;
+  const old = previousSize;
+  if (!old || (old.w === stage.clientWidth && old.h === stage.clientHeight)) return;
+  pinch = drag = null;
+  beforeZoom = null;
+  const center = {
+    u: (stage.scrollLeft + old.w / 2) / Math.max(old.width, old.w),
+    v: (stage.scrollTop + old.h / 2) / Math.max(old.height, old.h),
+    x: stage.clientWidth / 2, y: stage.clientHeight / 2
+  };
+  if (zoom === 1 && !stage.scrollTop && !stage.scrollLeft) layoutPage();
+  else layoutPage(center);
+}).observe(stage);
+function updateFullscreenButton() {
+  const label = document.fullscreenElement ? 'Sair da tela cheia' : 'Entrar em tela cheia';
+  element('fullscreen').title = label;
+  element('fullscreen').setAttribute('aria-label', label);
+}
+
+element('hero-open').addEventListener('click', event => featured && openBook(featured.id, event.currentTarget));
+element('library-retry').addEventListener('click', () => retryLibrary?.());
+element('reader-alert-action').addEventListener('click', () => progressAlertAction?.());
+search.addEventListener('input', renderGrid);
+series.addEventListener('change', renderGrid);
+element('close-reader').addEventListener('click', closeBook);
+
+element('hide-controls').addEventListener('click', () => displayControls(false));
+element('page-retry').addEventListener('click', () => current && loadPage(current.target, true));
+element('previous-page').addEventListener('click', () => turnPage(-1));
+element('next-page').addEventListener('click', () => turnPage(1));
+element('page-form').addEventListener('submit', event => {
+  event.preventDefault();
+  loadPage(pageNumber.valueAsNumber);
+  pageNumber.blur();
+});
+
+element('fullscreen').hidden = !document.fullscreenEnabled;
+element('fullscreen').addEventListener('click', async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await reader.requestFullscreen();
+  } catch {
+    displayControls(false);
+  }
+});
+document.addEventListener('fullscreenchange', updateFullscreenButton);
+
+function fingers(touches) {
+  const [a,b] = touches;
+  const rect = stage.getBoundingClientRect();
+  return {
+    x: (a.clientX + b.clientX) / 2 - rect.left,
+    y: (a.clientY + b.clientY) / 2 - rect.top,
+    distance: Math.max(1, Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY))
+  };
+}
+function startDrag(t, fromPinch) {
+  drag = {x:t.clientX, y:t.clientY, left:stage.scrollLeft, top:stage.scrollTop,
+          canTurn:!fromPinch && zoom === 1 && stage.scrollWidth <= stage.clientWidth + 1};
+}
+stage.addEventListener('touchstart', event => {
+  const touches = event.touches;
+  const image = holder.firstElementChild;
+  if (!image) return;
+  if (touches.length === 1) {
+    startDrag(touches[0], false);
+    return;
+  }
+  event.preventDefault();
+  drag = null;
+  if (touches.length !== 2) return;
+  const f = fingers(touches);
+  const rect = image.getBoundingClientRect();
+  const bounds = stage.getBoundingClientRect();
+  if (zoom === 1) beforeZoom = { x:stage.scrollLeft, y:stage.scrollTop };
+  pinch = {distance:f.distance, zoom,
+    u:(bounds.left + f.x - rect.left)/rect.width,
+    v:(bounds.top + f.y - rect.top)/rect.height};
+}, {passive:false});
+
+stage.addEventListener('touchmove', event => {
+  const touches = event.touches;
+  if (!pinch && !drag) return;
+  event.preventDefault();
+  if (pinch && touches.length === 2) {
+    const f = fingers(touches);
+    zoom = Math.max(1, Math.min(5, pinch.zoom * f.distance / pinch.distance));
+    layoutPage({...pinch, x:f.x, y:f.y});
+  } else if (drag && touches.length === 1) {
+    const t = touches[0];
+    stage.scrollLeft = drag.left + drag.x - t.clientX;
+    stage.scrollTop = drag.top + drag.y - t.clientY;
+  }
+}, {passive:false});
+
+function endTouch(event) {
+  const start = drag;
+  drag = null;
+  if (pinch) {
+    if (event.touches.length >= 2) return;
+    pinch = null;
+    if (zoom <= snapThreshold) resetFit(true);
+    if (event.touches.length === 1) startDrag(event.touches[0], true);
+    ignoreClickUntil = performance.now() + 350;
+    return;
+  }
+  if (!start || event.type === 'touchcancel') return;
+  const end = event.changedTouches[0];
+  const dx = end.clientX - start.x, dy = end.clientY - start.y;
+  if (Math.hypot(dx,dy) > 8) ignoreClickUntil = performance.now() + 350;
+  if (start.canTurn && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.35)
+    turnPage(dx < 0 ? 1 : -1);
+}
+stage.addEventListener('touchend', endTouch);
+stage.addEventListener('touchcancel', endTouch);
+stage.addEventListener('click', event => {
+  if (performance.now() < ignoreClickUntil) return;
+  const bounds = stage.getBoundingClientRect();
+  const position = (event.clientX - bounds.left) / bounds.width;
+  if (zoom === 1 && position < .25) turnPage(-1);
+  else if (zoom === 1 && position > .75) turnPage(1);
+  else displayControls(reader.dataset.controls === 'hidden');
+});
+reader.addEventListener('keydown', event => {
+  if (event.altKey || event.metaKey || event.ctrlKey) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    closeBook();
+    return;
+  }
+  if (event.key === 'Tab') {
+    if (reader.dataset.controls === 'hidden') displayControls(true);
+    const focused = document.activeElement;
+    const buttons = [...reader.querySelectorAll('button, input, select')].filter(button => !button.disabled && button.getClientRects().length);
+    const index = buttons.indexOf(focused);
+    if (index < 0 || (event.shiftKey ? index === 0 : index === buttons.length - 1)) {
+      event.preventDefault();
+      buttons[event.shiftKey ? buttons.length - 1 : 0]?.focus();
+    }
+    return;
+  }
+  if (event.target === pageNumber || event.target === fit) return;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    turnPage(event.key === 'ArrowLeft' ? -1 : 1);
+  }
+});
+
+loadLibrary();
+</script>
+</body>
+</html>
