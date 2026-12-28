@@ -31,6 +31,8 @@ Set `GIBI_HOST` to the hostname the proxy passes in the HTTP Host header, includ
 
 ## Reader controls
 
+Use your browser’s Back and Forward buttons to move between the library, a series and the reader. Opening a book from the home page takes you straight back there when you close it. Page turns and zoom changes stay within the same history entry. Reloading a book opens its last saved page.
+
 - Choose **Página inteira** to fit the whole page, **Largura** to fit the width, or **Altura** to fit the height. Each browser remembers its own selection.
 - Tap the sides or use the left and right arrow keys to turn pages. Tap the center to hide or show controls.
 - Pinch to zoom up to 5× and drag to pan. Pinch back to within 8% of the original fit or tap the percentage button to restore it.

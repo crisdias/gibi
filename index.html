@@ -347,8 +347,7 @@ function bookLine(book) {
 }
 
 let selected = '';
-let returnY = 0;
-let homeQuery = '';
+
 let editing = null;
 const editions = n => count.format(n) + (n === 1 ? ' edição' : ' edições');
 const inProgress = book => book.page > 0 && book.page < book.pages;
@@ -406,17 +405,93 @@ function card(book, group = null, compact = false) {
   return node;
 }
 
-function selectGroup(name) {
-  if (!selected) {
-    returnY = window.scrollY;
-    homeQuery = search.value;
-  }
-  selected = name;
-  search.value = name ? '' : homeQuery;
-  renderGrid();
-  element('catalog-title').focus({preventScroll:true});
-  window.scrollTo(0, name ? 0 : returnY);
+// Browser entries represent screens. Reading position belongs to the server.
+history.scrollRestoration = 'manual';
+const homeTitle = document.title;
+let navigation = 0;
+let loaded = false;
+let saveFrame = 0;
+
+function screenURL(view) {
+  const params = new URLSearchParams();
+  if (view.series) params.set('serie',view.series);
+  if (view.book) params.set('livro',view.book);
+  return location.pathname + location.search + (params.size ? '#' + params : '');
 }
+
+function readView() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const state = history.state?.gibi === 1 ? history.state : {};
+  return {...state, gibi:1, series:params.get('serie') || '', book:params.get('livro') || ''};
+}
+
+function snapshot() {
+  const state = readView();
+  if (!loaded || current || state.book || state.series !== selected) return;
+  const strips = [...document.querySelectorAll('.strip')].map(el => el.scrollLeft);
+  const view = {...state, query:search.value, y:window.scrollY, strips};
+  history.replaceState(view,'',screenURL(view));
+}
+
+function rememberScroll() {
+  if (saveFrame || current) return;
+  saveFrame = requestAnimationFrame(() => {
+    saveFrame = 0;
+    snapshot();
+  });
+}
+window.addEventListener('scroll', rememberScroll, {passive:true});
+document.querySelectorAll('.strip').forEach(el => el.addEventListener('scroll',rememberScroll,{passive:true}));
+window.addEventListener('pagehide',snapshot);
+
+function selectGroup(name) {
+  snapshot();
+  const view = {gibi:1, series:name, parent:true};
+  history.pushState(view,'',screenURL(view));
+  restoreView(view);
+}
+
+function goBack() {
+  const view = readView();
+  if (view.parent) {
+    history.back();
+    return;
+  }
+  // A URL opened in a new tab has no previous in-app entry.
+  const parent = {gibi:1, series:view.book ? view.series : ''};
+  history.replaceState(parent,'',screenURL(parent));
+  restoreView(parent);
+}
+
+function restoreView(view) {
+  const version = ++navigation;
+  cancelAnimationFrame(saveFrame);
+  saveFrame = 0;
+  if (!loaded) return;
+  opening = false;
+  library.removeAttribute('aria-busy');
+  if (element('series-dialog').open) element('series-dialog').close();
+  const previous = selected;
+  const fromReader = !!current;
+  selected = view.series || '';
+  search.value = view.query || '';
+  if (fromReader) closeBook();
+  else renderLibrary();
+  if (selected !== view.series) {
+    view = {...view, series:selected};
+    history.replaceState(view,'',screenURL(view));
+  }
+  document.title = selected ? selected + ' · ' + homeTitle : homeTitle;
+  if (!fromReader && !view.book) {
+    const origin = [...document.querySelectorAll('[data-series]')].find(el => el.dataset.series === previous);
+    (origin || element('catalog-title')).focus({preventScroll:true});
+  }
+  window.scrollTo(0,view.y || 0);
+  document.querySelectorAll('.strip').forEach((el,i) => {el.scrollLeft = view.strips?.[i] || 0;});
+  if (view.book) openBook(view.book, view.hero ? element('hero-open') : null, version);
+}
+
+window.addEventListener('popstate', () => restoreView(readView()));
 
 function shelf(id, items) {
   const section = element(id);
@@ -485,7 +560,7 @@ function renderLibrary() {
   renderGrid();
 }
 
-element('back-library').addEventListener('click', () => selectGroup(''));
+element('back-library').addEventListener('click', goBack);
 for (const action of document.querySelectorAll('[data-scroll]')) {
   action.addEventListener('click', () => {
     const list = action.closest('section').querySelector('ul');
@@ -504,16 +579,21 @@ function editSeries(book) {
 async function changeSeries(name) {
   if (!editing || element('save-series').disabled) return;
   const id = editing.id;
+  const version = navigation;
   element('save-series').disabled = true;
   try {
     const response = await fetch('/api/series', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,series:name})});
     if (!response.ok) throw new Error();
     await fetchBooks();
+    if (version !== navigation) return;
     selected = books.find(b=>b.id===id)?.series || '';
     search.value = '';
     element('series-dialog').close();
     renderLibrary();
     window.scrollTo(0,0);
+    const view = {...readView(), series:selected, query:'', y:0};
+    history.replaceState(view,'',screenURL(view));
+    document.title = selected ? selected + ' · ' + homeTitle : homeTitle;
   } catch {
     element('edit-error').hidden = false;
   } finally {
@@ -552,29 +632,41 @@ async function loadLibrary() {
   showLibraryNotice();
   try {
     await fetchBooks();
-    renderLibrary();
+    loaded = true;
+    const view = readView();
+    history.replaceState(view,'',screenURL(view));
+    restoreView(view);
   } catch {
     element('library-state').hidden = true;
     showLibraryNotice('Não foi possível carregar a biblioteca.', loadLibrary);
   }
 }
 
-async function openBook(id, opener) {
+async function openBook(id, opener, version = null) {
   if (opening || current) return;
+  if (version === null) {
+    snapshot();
+    const view = {...readView(), book:id, hero:opener === element('hero-open'), parent:true};
+    history.pushState(view,'',screenURL(view));
+    version = ++navigation;
+  }
   opening = true;
   library.setAttribute('aria-busy', 'true');
   showLibraryNotice();
   try {
     await lastSession?.saving;
+    if (version !== navigation) return;
     await fetchBooks();
+    if (version !== navigation) return;
     const book = books.find(item => item.id === id);
     if (!book) {
-      renderLibrary();
+      goBack();
       showLibraryNotice('Este quadrinho não está mais na biblioteca.');
       return;
     }
     openedFrom = { id, hero: opener === element('hero-open') };
     const session = { book, target: 0, loaded: 0, version: 0, pending: 0, saving: null, conflict: false };
+    document.title = book.title + ' · ' + homeTitle;
     current = lastSession = session;
     library.inert = true;
     document.body.classList.add('reading');
@@ -587,10 +679,12 @@ async function openBook(id, opener) {
     loadPage(book.page || 1);
     element('close-reader').focus({ preventScroll: true });
   } catch {
-    showLibraryNotice('Não foi possível abrir o quadrinho.', () => openBook(id, opener));
+    if (version === navigation) showLibraryNotice('Não foi possível abrir o quadrinho.', () => openBook(id, opener, version));
   } finally {
-    opening = false;
-    library.removeAttribute('aria-busy');
+    if (version === navigation) {
+      opening = false;
+      library.removeAttribute('aria-busy');
+    }
   }
 }
 
@@ -823,9 +917,9 @@ function updateFullscreenButton() {
 element('hero-open').addEventListener('click', event => featured && openBook(featured.id, event.currentTarget));
 element('library-retry').addEventListener('click', () => retryLibrary?.());
 element('reader-alert-action').addEventListener('click', () => progressAlertAction?.());
-search.addEventListener('input', renderGrid);
+search.addEventListener('input', () => { renderGrid(); snapshot(); });
 
-element('close-reader').addEventListener('click', closeBook);
+element('close-reader').addEventListener('click', goBack);
 
 element('hide-controls').addEventListener('click', () => displayControls(false));
 element('page-retry').addEventListener('click', () => current && loadPage(current.target, true));
@@ -928,7 +1022,7 @@ reader.addEventListener('keydown', event => {
   if (event.altKey || event.metaKey || event.ctrlKey) return;
   if (event.key === 'Escape') {
     event.preventDefault();
-    closeBook();
+    goBack();
     return;
   }
   if (event.key === 'Tab') {
