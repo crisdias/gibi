@@ -2,6 +2,12 @@
 
 Gibi is a self-hosted comic reader for one person using several devices. Open a CBZ or CBR in a browser, read a few pages on a tablet, then pick up on a laptop. The server saves the last page you viewed in SQLite.
 
+![Gibi’s library split diagonally between light and dark themes, with Pepper&Carrot open to The Healer.](docs/screenshots/library.jpg)
+
+[Light theme](docs/screenshots/library-light.jpg) · [Dark theme](docs/screenshots/library-dark.jpg)
+
+*Demo library featuring [Pepper&amp;Carrot](https://www.peppercarrot.com/) by David Revoy and contributors, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Artwork and episode credits](docs/screenshots/credits.md).*
+
 The interface supports Brazilian Portuguese and US English. Gibi follows your browser’s preferred languages and falls back to English. Use the flag next to the theme switch to save a choice in this browser. The interface ships inside the Go binary and needs no separate frontend build or external metadata service.
 
 ## Quick start with Docker Compose
