@@ -18,6 +18,13 @@ import (
 
 //go:embed index.html
 var html []byte
+
+//go:embed favicon.svg
+var faviconSVG []byte
+
+//go:embed favicon.ico
+var faviconICO []byte
+
 var reader sync.Mutex
 var scanFailed atomic.Bool
 var reclaim = time.AfterFunc(15*time.Second, debug.FreeOSMemory)
@@ -146,6 +153,14 @@ func routes() http.Handler {
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(html)
+	})
+	mux.HandleFunc("GET /favicon.svg", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/svg+xml")
+		w.Write(faviconSVG)
+	})
+	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/x-icon")
+		w.Write(faviconICO)
 	})
 	mux.HandleFunc("GET /api/books", books)
 	mux.HandleFunc("GET /api/books/{id}/info", fileInfo)

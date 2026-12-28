@@ -5,6 +5,52 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f7f3eb">
 <title>Gibi</title>
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
+<script>
+const appearance = (() => {
+  const key = 'gibi.theme';
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  const root = document.documentElement;
+  const browserColor = document.querySelector('meta[name="theme-color"]');
+  let preference;
+  let control;
+
+  function read() {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+
+  function apply() {
+    const dark = preference === 'dark' || (preference !== 'light' && system.matches);
+    root.dataset.theme = dark ? 'dark' : 'light';
+    browserColor.content = dark ? '#1d181e' : '#f7f3eb';
+    control?.setAttribute('aria-checked', String(dark));
+  }
+
+  preference = read();
+  apply();
+
+  return {
+    connect(button) {
+      control = button;
+      apply();
+      control.hidden = false;
+      control.addEventListener('click', () => {
+        preference = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        try { localStorage.setItem(key, preference); } catch {}
+        apply();
+      });
+      system.addEventListener('change', apply);
+      window.addEventListener('storage', event => {
+        if (event.key === key || event.key === null) {
+          preference = read();
+          apply();
+        }
+      });
+    }
+  };
+})();
+</script>
 <style>
   :root {
     color-scheme: light;
@@ -13,9 +59,40 @@
     --muted: #645958;
     --line: #d7ccc2;
     --accent: #942f42;
-    --night: #221a22;
+    --field: #fffaf3;
+    --cover: #e8ded4;
+    --cover-neutral: #e1ded8;
+    --cover-warm: #e6d8d5;
+    --hover: #e8ded4;
+    --focus: #942f42;
+    --overlay: #29232a;
+    --overlay-text: #fffaf4;
+    --overlay-line: #ffffff25;
+    --overlay-hover: #ffffff20;
+    --overlay-muted: #aca3aa;
+    --action-text: #fff;
     --serif: Georgia, "Times New Roman", serif;
     --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #1d181e;
+    --ink: #f5eae4;
+    --muted: #c7b6bd;
+    --line: #695762;
+    --accent: #f6a8b9;
+    --field: #2a222b;
+    --cover: #332a33;
+    --cover-neutral: #2c2e35;
+    --cover-warm: #3a2a32;
+    --hover: #392d38;
+    --focus: #ffc0cf;
+    --overlay: #332833;
+    --overlay-text: #fff4ee;
+    --overlay-line: #ffffff38;
+    --overlay-hover: #ffffff24;
+    --overlay-muted: #c1aeb9;
+    --action-text: #301a27;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -24,13 +101,22 @@
   button, input, select { font: inherit; }
   button { cursor: pointer; }
   button:disabled { cursor: default; }
-  :focus-visible { outline: 3px solid #ba5670; outline-offset: 4px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
   .frame { width: min(1280px, 100% - 88px); margin-inline: auto; }
   .masthead { border-bottom: 1px solid var(--line); }
-  .masthead .frame { display: flex; align-items: center; min-height: 86px; }
-  .brand { margin: -5px 0 0; font: 700 46px/.9 var(--serif); letter-spacing: -.09em; }
+  .masthead .frame { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 86px; }
+  .brand { margin: -5px 0 0; font: 700 46px/.9 var(--serif); letter-spacing: -.09em; color: var(--ink); text-decoration: none; }
+  .brand:hover { color: var(--accent); }
+  .theme-toggle { display: grid; align-items: center; min-height: 44px; padding: 0; border: 0; border-radius: 24px; background: transparent; color: var(--muted); }
+  .theme-track { position: relative; isolation: isolate; display: grid; grid-template-columns: 26px 26px; place-items: center; width: 64px; height: 34px; padding-inline: 5px; border: 1px solid var(--line); border-radius: 20px; background: var(--field); }
+  .theme-toggle:hover .theme-track { border-color: var(--accent); }
+  .theme-track::before { position: absolute; z-index: -1; left: 5px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); content: ""; transition: transform .18s ease; }
+  .theme-toggle[aria-checked="true"] .theme-track::before { transform: translateX(26px); }
+  .theme-toggle[aria-checked="false"] .theme-sun, .theme-toggle[aria-checked="true"] .theme-moon { color: var(--action-text); }
+  .theme-track svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
   .brand i { color: var(--accent); font-style: normal; }
   .hero {
+    --focus: #ffc0cf;
     position: relative;
     isolation: isolate;
     display: grid;
@@ -52,6 +138,25 @@
     mask-image: linear-gradient(105deg, transparent 43%, black);
     content: "";
   }
+  .hero-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    container-type: size;
+    pointer-events: none;
+    opacity: .17;
+  }
+  .hero-backdrop img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    /* Project the hero onto the rotated axes so the image covers all four corners. */
+    width: calc(100cqw * cos(25deg) + 100cqh * sin(25deg) + 2px);
+    height: calc(100cqw * sin(25deg) + 100cqh * cos(25deg) + 2px);
+    object-fit: cover;
+    filter: saturate(.6);
+    transform: translate(-50%, -50%) rotate(25deg);
+  }
   .hero-copy { padding: 36px clamp(28px, 5vw, 72px); }
   .hero-kicker { margin: 0 0 18px; color: #f1b6bc; font-size: .72rem; font-weight: 730; letter-spacing: .15em; text-transform: uppercase; }
   .hero-title { margin: 0; font: 400 clamp(36px, 5vw, 64px)/.99 var(--serif); letter-spacing: -.052em; overflow-wrap: anywhere; }
@@ -68,18 +173,18 @@
   .search { display: flex; position: relative; align-items: center; width: min(400px, 100%); }
   .search::before { z-index: 1; pointer-events: none; position: absolute; left: 14px; width: 11px; height: 11px; border: 1.6px solid var(--muted); border-radius: 50%; content: ""; }
   .search::after { z-index: 1; pointer-events: none; position: absolute; left: 25px; top: calc(50% + 5px); width: 6px; height: 1.6px; background: var(--muted); transform: rotate(45deg); content: ""; }
-  .filters input, .filters select { width: 100%; min-height: 45px; border: 1px solid var(--line); border-radius: 4px; background: #fffaf3; color: var(--ink); }
+  .filters input, .filters select { width: 100%; min-height: 45px; border: 1px solid var(--line); border-radius: 4px; background: var(--field); color: var(--ink); }
   .filters input { padding: 8px 12px 8px 37px; }
   .filters input::placeholder { color: var(--muted); opacity: 1; }
   .filters select { width: auto; max-width: min(330px, 44%); padding: 8px 25px 8px 12px; }
   .book-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 30px 20px; padding: 0; margin: 0; list-style: none; }
   .book-card { display: grid; gap: 6px; width: 100%; padding: 0; border: 0; text-align: left; color: inherit; background: transparent; }
-  .cover { position: relative; isolation: isolate; display: grid; place-items: center; overflow: hidden; aspect-ratio: 2 / 3; border-radius: 4px; background: #e8ded4; }
-  .book-grid li:nth-child(3n + 2) .cover { background: #e1ded8; }
-  .book-grid li:nth-child(3n) .cover { background: #e6d8d5; }
+  .cover { position: relative; isolation: isolate; display: grid; place-items: center; overflow: hidden; aspect-ratio: 2 / 3; border-radius: 4px; background: var(--cover); }
+  .book-grid li:nth-child(3n + 2) .cover { background: var(--cover-neutral); }
+  .book-grid li:nth-child(3n) .cover { background: var(--cover-warm); }
   .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: scale .18s ease; }
   .book-card:hover .cover img { scale: 1.034; }
-  .cover-fallback { padding: 10px; text-align: center; color: #5e5050; font-size: .8rem; }
+  .cover-fallback { padding: 10px; text-align: center; color: var(--muted); font-size: .8rem; }
   .progress-track { position: absolute; z-index: 2; bottom: 0; inset-inline: 0; height: 4px; background: #1e15198c; }
   .progress-track span { display: block; height: 100%; background: #fda4af; }
   .book-title { margin-top: 5px; font: 700 clamp(16px, 1.45vw, 21px)/1.17 var(--serif); overflow-wrap: anywhere; }
@@ -89,7 +194,7 @@
   .notice p { margin: 0; }
   .notice button { border: 0; padding: 0; text-decoration: underline; color: var(--accent); background: transparent; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .reader { position: fixed; z-index: 10; inset: 0; color-scheme: dark; background: #141215; color: #fff7f1; }
+  .reader { position: fixed; z-index: 10; inset: 0; color-scheme: dark; --focus: #ffc0cf; background: #141215; color: #fff7f1; }
   .reader-stage { overflow:auto; touch-action:none; overscroll-behavior:contain; scrollbar-width:none; overflow-anchor:none; }
   .reader-stage::-webkit-scrollbar { display:none; }
   .page-holder { display:flex; width:max-content; height:max-content; min-width:100%; min-height:100%; }
@@ -184,14 +289,14 @@
   #back-library, #reset-series { border:none; background:none; padding:9px 0; color:var(--accent); font-size:.8rem; text-align:left; }
   #back-library { margin-bottom:14px; font-size:.96rem; }
   #back-library:hover, #reset-series:hover { text-decoration:underline; }
-  dialog { width:min(430px,92vw); border:0; border-radius:12px; color:var(--ink); padding:24px; background:var(--paper); }
+  dialog { width:min(430px,92vw); border:1px solid var(--line); border-radius:12px; color:var(--ink); padding:24px; background:var(--paper); }
   dialog::backdrop { background:#1e1723a6; }
   dialog h2 { margin:0; font-family:var(--serif); }
   dialog p { font-size:.9rem; color:var(--muted); overflow-wrap:anywhere; }
-  dialog input { width:100%; border:1px solid var(--line); border-radius:5px; padding:12px; }
+  dialog input { width:100%; border:1px solid var(--line); border-radius:5px; padding:12px; background:var(--field); color:var(--ink); }
   dialog footer { display:flex; justify-content:flex-end; gap:12px; margin-top:16px; }
   dialog footer button { border:1px solid var(--line); background:transparent; padding:12px; border-radius:5px; color:inherit; }
-  #save-series { background:var(--accent); color:white; }
+  #save-series { background:var(--accent); color:var(--action-text); }
   @media(max-width:560px){
     .hero { grid-template-columns:1.7fr 1fr; min-height:188px; }
     .hero-copy { padding:17px 5px 17px 15px; }
@@ -207,31 +312,42 @@
   .more, .dismiss { display:grid; place-items:center; width:40px; height:40px; padding:0; border:0; border-radius:50%; color:var(--muted); background:none; }
   li .more { position:absolute; right:0; bottom:0; }
   .more svg { width:24px; height:24px; fill:currentColor; }
-  .more:hover,.more[aria-expanded="true"],.dismiss:hover { color:var(--accent); background:#e8ded4; }
-  #hero .more { display:inline-grid; vertical-align:middle; margin:16px 0 0 5px; color:var(--paper); background:#fff1; }
+  .more:hover,.more[aria-expanded="true"],.dismiss:hover { color:var(--accent); background:var(--hover); }
+  #hero .more { display:inline-grid; vertical-align:middle; margin:16px 0 0 5px; color:#fff9f0; background:#fff1; }
   #hero .more:hover,#hero .more[aria-expanded="true"] { background:#fff3; }
-  #issue-menu { position:fixed; z-index:25; background:#29232a; color:#fffaf4; padding:6px; border-radius:10px; box-shadow:0 8px 30px #20162140; width:min(246px,calc(100vw - 20px)); max-height:calc(100dvh - 20px); overflow:auto; }
+  #issue-menu { position:fixed; z-index:25; background:var(--overlay); color:var(--overlay-text); border:1px solid var(--overlay-line); padding:5px; border-radius:10px; box-shadow:0 8px 30px #20162140; width:min(246px,calc(100vw - 20px)); max-height:calc(100dvh - 20px); overflow:auto; }
   #issue-menu button { display:flex; align-items:center; gap:11px; padding:0 12px; min-height:44px; width:100%; border:0; border-radius:5px; color:inherit; background:none; font-size:.91rem; text-align:left; }
   #issue-menu svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-  #issue-menu button:not(:disabled):is(:hover,:focus-visible) { background:#ffffff20; outline:none; }
-  #issue-menu button:disabled { color:#aca3aa; }
+  #issue-menu button:not(:disabled):is(:hover,:focus-visible) { background:var(--overlay-hover); outline:none; }
+  #issue-menu button:disabled { color:var(--overlay-muted); }
   #issue-menu [data-action=info] { margin-top:7px; position:relative; }
-  #issue-menu [data-action=info]::before { content:""; position:absolute; inset:-4px 7px auto; height:1px; background:#ffffff25; }
+  #issue-menu [data-action=info]::before { content:""; position:absolute; inset:-4px 7px auto; height:1px; background:var(--overlay-line); }
   #file-dialog { width:min(530px,94vw); }
   .dismiss { float:right; margin:-8px -8px 0 8px; font-size:24px; }
   #file-fields { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:13px 16px; font-size:.9rem; line-height:1.4; margin:20px 0 0; }
   #file-fields dt { color:var(--muted); }
   #file-fields dd { margin:0; overflow-wrap:anywhere; }
   #file-fields dd:last-child { font-family:monospace; user-select:all; }
-  #issue-status { position:fixed; z-index:26; bottom:22px; left:50%; transform:translateX(-50%); width:max-content; max-width:90vw; padding:12px 18px; background:#29232a; color:white; border-radius:8px; font-size:.9rem; }
+  #issue-status { position:fixed; z-index:26; bottom:22px; left:50%; transform:translateX(-50%); width:max-content; max-width:90vw; padding:12px 18px; background:var(--overlay); color:var(--overlay-text); border:1px solid var(--overlay-line); border-radius:8px; font-size:.9rem; }
 </style>
 </head>
 <body>
 <div id="library">
-  <header class="masthead"><div class="frame"><p class="brand">gibi<i>.</i></p></div></header>
+  <header class="masthead"><div class="frame">
+    <a class="brand" id="home-link" href="/" aria-label="Gibi — início">gibi<i>.</i></a>
+    <button class="theme-toggle" id="theme-toggle" type="button" role="switch" aria-label="Modo escuro" aria-checked="false" hidden>
+      <span class="theme-track" aria-hidden="true">
+        <svg class="theme-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+        <svg class="theme-moon" viewBox="0 0 24 24"><path d="M20.6 14.2A9 9 0 0 1 9.8 3.4a9 9 0 1 0 10.8 10.8Z"/></svg>
+      </span>
+    </button>
+  </div></header>
   <main class="frame">
     <div id="highlights">
     <section id="hero" class="hero" aria-labelledby="hero-title" hidden>
+      <div class="hero-backdrop" aria-hidden="true">
+        <img id="hero-page" alt="" decoding="async" hidden>
+      </div>
       <div class="hero-copy">
         <p id="hero-kicker" class="hero-kicker"></p>
         <h2 id="hero-title" class="hero-title"></h2>
@@ -617,7 +733,7 @@ function goBack() {
   restoreView(parent);
 }
 
-function restoreView(view) {
+function restoreView(view, moveFocus = true) {
   hideMenu();
   if (fileDialog.open) fileDialog.close();
   const version = ++navigation;
@@ -638,7 +754,7 @@ function restoreView(view) {
     history.replaceState(view,'',screenURL(view));
   }
   document.title = selected ? selected + ' · ' + homeTitle : homeTitle;
-  if (!fromReader && !view.book) {
+  if (moveFocus && !fromReader && !view.book) {
     const origin = [...document.querySelectorAll('[data-series]')].find(el => el.dataset.series === previous);
     (origin || element('catalog-title')).focus({preventScroll:true});
   }
@@ -688,11 +804,29 @@ function renderGrid() {
   element('library-state').textContent = books.length ? 'Nenhum resultado.' : 'A biblioteca está vazia.';
 }
 
+function renderHeroPage(book) {
+  const image = element('hero-page');
+  const url = book?.pages >= 10 ? pageUrl(book, 10) : null;
+  if (image.getAttribute('src') === url) return;
+  image.hidden = true;
+  if (!url) {
+    image.removeAttribute('src');
+    return;
+  }
+  image.src = url;
+  image.decode().then(() => {
+    if (image.getAttribute('src') === url) image.hidden = false;
+  }).catch(() => {
+    // Keep the existing gradient if the page is unavailable.
+  });
+}
+
 function renderLibrary() {
   element('filters').hidden = !books.length;
   const reading = books.filter(inProgress).sort((a,b) => b.updated-a.updated);
   featured = reading.shift();
   element('hero').hidden = !featured;
+  renderHeroPage(featured);
   element('hero').querySelector('.more')?.remove();
   if (featured) {
     element('hero-open').after(moreButton(featured));
@@ -720,6 +854,20 @@ function renderLibrary() {
 }
 
 element('back-library').addEventListener('click', goBack);
+element('home-link').addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const previous = readView();
+  const home = {gibi:1, series:'', book:''};
+  if (previous.series || previous.book || previous.query || search.value) {
+    snapshot();
+    history.pushState(home,'',screenURL(home));
+  } else {
+    history.replaceState(home,'',screenURL(home));
+  }
+  restoreView(home);
+});
+appearance.connect(element('theme-toggle'));
 for (const action of document.querySelectorAll('[data-scroll]')) {
   action.addEventListener('click', () => {
     const list = action.closest('section').querySelector('ul');
@@ -800,7 +948,7 @@ async function loadLibrary() {
     loaded = true;
     const view = readView();
     history.replaceState(view,'',screenURL(view));
-    restoreView(view);
+    restoreView(view, false);
   } catch {
     element('library-state').hidden = true;
     showLibraryNotice('Não foi possível carregar a biblioteca.', loadLibrary);

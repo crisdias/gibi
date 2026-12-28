@@ -31,6 +31,10 @@ Set `GIBI_HOST` to the hostname the proxy passes in the HTTP Host header, includ
 
 ## Reader controls
 
+The library follows your device’s appearance until you choose a theme with the sun and moon switch. Each browser remembers the choice. The reader always uses a dark background.
+
+Select the Gibi logo to open the home page with an empty search. Use Back to return to the previous series or search.
+
 Use your browser’s Back and Forward buttons to move between the library, a series and the reader. Opening a book from the home page takes you straight back there when you close it. Page turns and zoom changes stay within the same history entry. Reloading a book opens its last saved page.
 
 - Choose **Página inteira** to fit the whole page, **Largura** to fit the width, or **Altura** to fit the height. Each browser remembers its own selection.
